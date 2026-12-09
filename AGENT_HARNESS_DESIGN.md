@@ -94,6 +94,8 @@ Foundation 等の5領域は分類名、番号は識別用、太字の英語名�
 - 含まない: 網羅的な書き直し、機械検査の代替、根拠のない好みの押し付け
 - 主な出力: 重大度順の指摘、合否、未確認事項
 
+判定手順と修正後の再確認は [Implementation Review 詳細設計](IMPLEMENTATION_REVIEW.md) に定める。
+
 ## 5. 初期実装の優先順位
 
 1. **Code Quality Engineering** — 生成時の判断基準を整える。
