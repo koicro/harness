@@ -1,0 +1,5 @@
+{
+  "name": "harness",
+  "description": "既存コードの調査、設計、実装、コード品質、レビューを進めるためのハーネス Skill",
+  "skills": "./.agents/skills/"
+}

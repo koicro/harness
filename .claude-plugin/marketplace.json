@@ -1,0 +1,11 @@
+{
+  "name": "harness",
+  "owner": { "name": "koicro" },
+  "plugins": [
+    {
+      "name": "harness",
+      "source": "./",
+      "description": "既存コードの調査、設計、実装、コード品質、レビューを進めるためのハーネス Skill"
+    }
+  ]
+}
