@@ -50,6 +50,8 @@ Foundation 等の5領域は分類名、番号は識別用、太字の英語名�
 - 含まない: 望ましいコード品質基準の定義、実装作業そのもの
 - 主な出力: Context Record、関連ファイル、根拠付きの再利用・回避判断
 
+調査手順と判断例は [Codebase Analysis 詳細設計](CODEBASE_ANALYSIS.md) に定める。
+
 ### Engineering
 
 **02. Software Design**
