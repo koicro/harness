@@ -193,4 +193,8 @@ Implementation Workflow が変更全体を進行
 5. 対象エージェント向けアダプターを作る。
 6. 複数の異なるリポジトリと変更規模で評価し、重複や過剰手順を調整する。
 
-現段階では個別 Skill ファイルやエージェント固有設定は作成しない。
+### Codex 向けアダプター
+
+5つの入口を [.agents/skills](.agents/skills/) に置く。それぞれの説明文に起動条件を記し、本文から共通ルールと担当 Skill の詳細設計を相対パスで参照する。
+
+例えば Codex で「`$codebase-analysis` を使い、読み取り失敗後に再試行できるかを調べて」と依頼できる。別のリポジトリに配置するときは、5つの Skill ディレクトリとルートの設計文書6件の相対配置を保つ。配置場所と呼び出し方の仕様は [OpenAI の Skills ガイド](https://developers.openai.com/codex/skills/) を参照する。
