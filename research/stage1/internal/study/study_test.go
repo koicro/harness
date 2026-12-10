@@ -82,7 +82,7 @@ func TestRepositoryCasesLoadAndBuildPrompts(t *testing.T) {
 				t.Fatalf("%s/%s: 基準の有無が条件と合わない", c.ID, cond)
 			}
 			// 期待する判断の案や理由をプロンプトに漏らさない
-			if strings.Contains(p, c.ProposedReason) {
+			if strings.Contains(p, c.ProposedReason) || (c.OwnerReason != "" && strings.Contains(p, c.OwnerReason)) {
 				t.Fatalf("%s/%s: 期待する判断の理由がプロンプトに入っている", c.ID, cond)
 			}
 		}

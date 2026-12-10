@@ -37,6 +37,7 @@ type Case struct {
 	ProposedExpected Verdict  `yaml:"proposed_expected"`
 	ProposedReason   string   `yaml:"proposed_reason"`
 	OwnerExpected    *Verdict `yaml:"owner_expected"`
+	OwnerReason      string   `yaml:"owner_reason"`
 }
 
 // Expected は採点に使う期待する判断を返す。持ち主が決めていなければ、案を返し、decided は false である。
