@@ -199,3 +199,9 @@ Implementation Workflow が変更全体を進行
 例えばプラグインをインストールした Codex で「`$codebase-analysis` を使い、読み取り失敗後に再試行できるかを調べて」と依頼できる。配布単位は `plugin/` とし、5つの Skill と参照文書をまとめる。リポジトリ用マーケットプレイスは `.agents/plugins/marketplace.json` から `./plugin` を参照する。
 
 配置場所と呼び出し方の仕様は [OpenAI の Skills ガイド](https://developers.openai.com/codex/skills/) を参照する。
+
+### GPT 向けのモデル選択
+
+ChatGPT Work と Codex でモデルの選択・見直しを求められた場合は [GPT Model Selection](plugin/skills/gpt-model-selection/SKILL.md) を使う。工程で必要な判断と採用前に検証できる条件から、モデルと推論強度を選ぶ。検査の合否には各工程が定めた成果物の基準を使う。
+
+[選択基準と CLI の使い方](plugin/skills/gpt-model-selection/references/MODEL_SELECTION.md) に、定型作業を軽量モデルに渡す条件と、検査不合格時の引き継ぎを記す。
