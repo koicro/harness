@@ -10,6 +10,7 @@
 | cases/<ID>/before、after | 変更前と変更後の Go のコード。[equiv_test.go](cases/equiv_test.go) が、公開の振る舞いが同じであることを確かめる。判断は文脈だけで決まる |
 | [definitions](definitions/) | 判断の条件(none、prose、qdl)ごとにモデルに渡す基準 |
 | cmd/judge | 例、条件、モデル、試行ごとに判断を頼み、`results/judgments.jsonl` に追記する |
+| cmd/label | 例に持ち主の判断を付ける、手元のブラウザで使う画面。[判断を付ける](#判断を付ける)を見る |
 | cmd/score | 記録を集計し、一致率、繰り返しの一致、Fleiss の κ、例ごとの判断の分布を Markdown で出す |
 
 ## 判断
@@ -24,9 +25,34 @@
 
 ## 実行の前に本人が決めること
 
-1. `cases.yaml` の各例の `proposed_expected`(AI が書いた案)を読み、期待する判断を `owner_expected: adopt` のように、adopt、reject、hold のどれかで書き足す。案と同じなら同じ値を書く。`owner_expected` がない例は、案を期待する判断として採点し、集計に「(案)」と出る。判断に理由を添えるときは `owner_reason` に書く
+1. `cases.yaml` の各例の `proposed_expected`(AI が書いた案)を読み、期待する判断を `owner_expected: adopt` のように、adopt、reject、hold のどれかで書き足す。案と同じなら同じ値を書く。`owner_expected` がない例は、案を期待する判断として採点し、集計に「(案)」と出る。判断に理由を添えるときは `owner_reason` に、3 つの値に収まらない概念は `owner_tags` にタグの列で書く。手で書く代わりに、次の画面を使える
 2. `definitions/prose.md`、`qdl.yaml`、`examples.md` を確かめる。持ち主が書いた記述を写したもので、例は Go に移した
 
+
+## 判断を付ける
+
+```sh
+cd research/stage1
+go run ./cmd/label
+# http://127.0.0.1:8765 を開く
+```
+
+変更前と変更後のコードを左右に並べ、キーボードで判断、理由、タグを付ける。付けるたびに `cases.yaml` に書き戻すので、終えたら `git diff` で確かめてコミットする。書き戻すのは判断を変えた例の行だけで、注釈やほかの例は変えない。書く直前にファイルを読み直すので、ほかで `cases.yaml` を変えても消さない。
+
+| キー | 操作 |
+|---|---|
+| `a` `r` `h` | adopt、reject、hold を付ける。大文字なら付けて次の例へ進む |
+| `x` | 判断を消す |
+| `j` `k`(`→` `←`) | 次の例、前の例 |
+| `n` | 判断のない次の例 |
+| `e` | 理由を書く。`Esc` か `Ctrl+Enter` で保存 |
+| `t` | タグを足す。`Tab` で候補を補う |
+| `1`〜`9` | これまでに使ったタグの n 番目を付ける、外す |
+| `p` | AI の案(`proposed_*`)を見せる、隠す。案に引きずられないよう、既定では隠す |
+| `u` | 直前の保存を取り消す |
+| `?` | キー操作の一覧 |
+
+例の項目は名前を問わず表示し、`cases/<ID>/before` と `after` の下のファイルを相対パスで組にして差分を出す。例の形が変わっても、`id` があれば読める。別のファイルに付けるときは `-cases <パス>`、ポートを変えるときは `-addr` を指定する。
 
 ## 実行
 

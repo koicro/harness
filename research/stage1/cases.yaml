@@ -11,6 +11,7 @@
 # proposed_reason    案の理由。モデルには渡さない
 # owner_expected     持ち主が決めた期待する判断。決めるまで書かない。書いた例は、案ではなくこの値で採点する
 # owner_reason       持ち主が判断に添えた理由。モデルには渡さない
+# owner_tags         持ち主が判断に添えた概念のタグの列。例: [domain-modeling]。モデルには渡さない
 
 - id: c01
   seed: E1
