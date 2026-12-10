@@ -164,6 +164,8 @@ Implementation Workflow が変更全体を進行
 
 数値評価を導入する場合は、評価者間の一致度と実際の欠陥検出への有用性を確認してから採用する。点数だけで合否を決めない。
 
+各 Skill の評価課題と期待結果は [Skill の評価課題](evaluation/SKILL_EVALUATION.md) に置き、配布する `plugin/` には含めない。評価されるエージェントが答えを読めば、Skill の効果を測れないためである。ただし一部の課題は配布文書の判断例を流用しており、答えが読める状態にある。該当する課題と、それで測れない範囲は評価課題の文書に記す。
+
 各 Skill を残すか判断する根拠の一つとして、[局所修正と公開契約変更の比較評価](evaluation/SKILL_COMPARISON.md)を使う。複数の Skill を同時に変えた結果から、個別の Skill の効果は判断しない。
 
 ## 9. 重複・競合を抑える運用ルール
@@ -196,6 +198,14 @@ Implementation Workflow が変更全体を進行
 
 5つの入口を [plugin/skills](plugin/skills/) に置き、共通ルールと詳細設計を plugin/references に収める。それぞれの説明文に起動条件を記し、本文から共通ルールと担当 Skill の詳細設計を相対パスで参照する。
 
-例えばプラグインをインストールした Codex で「`$codebase-analysis` を使い、読み取り失敗後に再試行できるかを調べて」と依頼できる。配布単位は `plugin/` とし、5つの Skill と参照文書をまとめる。リポジトリ用マーケットプレイスは `.agents/plugins/marketplace.json` から `./plugin` を参照する。
+例えばプラグインをインストールした Codex で「`$codebase-analysis` を使い、読み取り失敗後に再試行できるかを調べて」と依頼できる。配布単位は `plugin/` とし、5つの Skill、参照文書、Claude Code 向けの Agent をまとめる。リポジトリ用マーケットプレイスは `.agents/plugins/marketplace.json` から `./plugin` を参照する。
 
 配置場所と呼び出し方の仕様は [OpenAI の Skills ガイド](https://developers.openai.com/codex/skills/) を参照する。
+
+Codex 向けには独立レビュー用の Agent を提供していない。Codex で Implementation Review を使う場合、実装と同じ実行主体による確認は「自己検証」と記録する。
+
+### Claude Code 向けアダプター
+
+Skill と参照文書は Codex 向けと共有し、マニフェストを `plugin/.claude-plugin/plugin.json`、マーケットプレイスを `.claude-plugin/marketplace.json` に置く。
+
+独立レビューの実行主体として [implementation-reviewer](plugin/agents/implementation-reviewer.md) を提供する。実装者の会話を引き継がない新しい文脈で起動し、編集用のツールを持たない。検査やテストを実行するため Bash は許可しており、Bash による書き込みは本文の指示でのみ禁じている。プラグインで配布する Agent では `permissionMode` と `hooks` が無視されるため、設定で強制する手段はない。`${CLAUDE_PLUGIN_ROOT}` を使って参照文書を読み、Implementation Review の手順で判定する。呼び出し名は `engineering-harness:implementation-reviewer` になる。作業ツリーの未コミット差分をレビューできるよう、`isolation: worktree` は指定しない。仕様は [Claude Code の Subagents ガイド](https://code.claude.com/docs/en/sub-agents) を参照する。
