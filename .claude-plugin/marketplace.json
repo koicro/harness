@@ -1,0 +1,13 @@
+{
+  "name": "engineering-harness-local",
+  "owner": {
+    "name": "engineering-harness"
+  },
+  "plugins": [
+    {
+      "name": "engineering-harness",
+      "source": "./plugin",
+      "description": "Reusable skills for software engineering and quality review."
+    }
+  ]
+}
