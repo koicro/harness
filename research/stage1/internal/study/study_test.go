@@ -81,10 +81,35 @@ func TestRepositoryCasesLoadAndBuildPrompts(t *testing.T) {
 			if (cond == "none") == strings.Contains(p, "## 判断の基準") {
 				t.Fatalf("%s/%s: 基準の有無が条件と合わない", c.ID, cond)
 			}
-			// 期待する判断の案や理由をプロンプトに漏らさない
+			// 期待する判断の案や理由と、概念の例に書いた判定をプロンプトに漏らさない
+			if strings.Contains(p, "判定 adopt") || strings.Contains(p, "判定 reject") || strings.Contains(p, "owner_") {
+				t.Fatalf("%s/%s: 持ち主の判定がプロンプトに入っている", c.ID, cond)
+			}
 			if strings.Contains(p, c.ProposedReason) || (c.OwnerReason != "" && strings.Contains(p, c.OwnerReason)) {
 				t.Fatalf("%s/%s: 期待する判断の理由がプロンプトに入っている", c.ID, cond)
 			}
 		}
+	}
+}
+
+func TestConceptsConditionAddsOwnerDefinitions(t *testing.T) {
+	for cond, withQDL := range map[string]bool{"concepts": false, "qdl+concepts": true} {
+		crit, err := Criteria("../../definitions", cond)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{"ドメインモデリング", "制約の漏洩", "過剰", "適用する場面"} {
+			if !strings.Contains(crit, want) {
+				t.Fatalf("%s の基準に %q がない", cond, want)
+			}
+		}
+		if strings.Contains(crit, "code_reuse") != withQDL {
+			t.Fatalf("%s の基準に qdl.yaml を含むかが違う", cond)
+		}
+	}
+	p := filepath.Join(t.TempDir(), "concepts.yaml")
+	os.WriteFile(p, []byte("- {id: x, name: X, definition: \"\"}\n"), 0o644)
+	if _, err := LoadConcepts(p); err == nil {
+		t.Fatal("定義が空の概念を受け付けた")
 	}
 }

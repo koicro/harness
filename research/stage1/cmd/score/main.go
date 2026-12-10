@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/koicro/harness/research/stage1/internal/study"
@@ -15,12 +16,18 @@ import (
 func main() {
 	root := flag.String("root", ".", "段階 1 のディレクトリ")
 	in := flag.String("in", "results/judgments.jsonl", "記録のファイル")
+	grades := flag.String("grades", "results/grades.jsonl", "理由の評価の記録のファイル。なければ理由の節を出さない")
 	flag.Parse()
 	cases, err := study.LoadCases(filepath.Join(*root, "cases.yaml"))
 	if err == nil {
 		var rs []study.Result
 		if rs, err = study.LoadResults(*in); err == nil {
-			err = report(os.Stdout, cases, rs)
+			if err = report(os.Stdout, cases, rs); err == nil {
+				var gs []study.Grade
+				if gs, err = study.LoadGrades(*grades); err == nil && len(gs) > 0 {
+					reportGrades(os.Stdout, cases, rs, gs)
+				}
+			}
 		}
 	}
 	if err != nil {
@@ -209,3 +216,60 @@ func pct(a, b int) string {
 }
 
 func pctf(f float64) string { return fmt.Sprintf("%.0f%%", 100*f) }
+
+// reportGrades は、持ち主が理由を書いた例について、判断の理由が同じ根拠を挙げた割合を書く。
+func reportGrades(w io.Writer, cases []study.Case, rs []study.Result, gs []study.Grade) {
+	byID := map[string]study.Case{}
+	for _, c := range cases {
+		byID[c.ID] = c
+	}
+	byKey := map[string]study.Result{}
+	for _, r := range rs {
+		byKey[r.Key()] = r
+	}
+	type row struct{ n, same, partial, different, both int }
+	rows := map[group]*row{}
+	graders := map[string]bool{}
+	for _, g := range gs {
+		r, ok := byKey[g.Judgment]
+		if !ok || g.Error != "" {
+			continue
+		}
+		graders[g.Grader] = true
+		k := group{r.Condition, r.Model}
+		if rows[k] == nil {
+			rows[k] = &row{}
+		}
+		x := rows[k]
+		x.n++
+		switch g.Match {
+		case study.Same:
+			x.same++
+		case study.Partial:
+			x.partial++
+		case study.Different:
+			x.different++
+		}
+		if exp, _ := byID[r.Case].Expected(); exp == r.Verdict && g.Match == study.Same {
+			x.both++
+		}
+	}
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "## 理由の一致")
+	fmt.Fprintln(w)
+	fmt.Fprintf(w, "持ち主が理由を書いた例について、判断の理由が持ち主の理由と同じ根拠を挙げたかを、モデル(%s)が評価した。評価は測定であり、記録の reason を抜き取りで確かめる。「判定と理由」は、判定が一致し、理由も same の割合。\n\n", strings.Join(study.SortedKeys(graders), "、"))
+	fmt.Fprintln(w, "| 条件 | モデル | 評価の数 | same | partial | different | 判定と理由 |")
+	fmt.Fprintln(w, "|---|---|---|---|---|---|---|")
+	keys := make([]string, 0, len(rows))
+	idx := map[string]group{}
+	for k := range rows {
+		s := k.cond + "\x00" + k.model
+		keys = append(keys, s)
+		idx[s] = k
+	}
+	sort.Strings(keys)
+	for _, s := range keys {
+		k, x := idx[s], rows[idx[s]]
+		fmt.Fprintf(w, "| %s | %s | %d | %s | %s | %s | %s |\n", k.cond, k.model, x.n, pct(x.same, x.n), pct(x.partial, x.n), pct(x.different, x.n), pct(x.both, x.n))
+	}
+}

@@ -10,6 +10,7 @@
 | cases/<ID>/before、after | 変更前と変更後の Go のコード。数量や金額、規則を型で表し、確かめる軸のほかはドメインモデリングをそろえた。[equiv_test.go](cases/equiv_test.go) が、公開の振る舞いが同じであることを確かめる。判断は文脈だけで決まる |
 | [definitions](definitions/) | 判断の条件(none、prose、qdl)ごとにモデルに渡す基準 |
 | cmd/judge | 例、条件、モデル、試行ごとに判断を頼み、`results/judgments.jsonl` に追記する |
+| cmd/grade | 持ち主が理由を書いた例について、判断の理由が持ち主の理由と同じ根拠を挙げたかをモデルに評価させ、`results/grades.jsonl` に追記する |
 | cmd/score | 記録を集計し、一致率、繰り返しの一致、Fleiss の κ、例ごとの判断の分布を Markdown で出す |
 
 ## 判断
@@ -37,6 +38,13 @@ cd research/stage1
 go test ./...
 # 最初は 1 試行だけ行い、利用量を確かめる(30 回の判断)
 go run ./cmd/judge -model claude:opus:high -trials 1
+go run ./cmd/score > results/summary.md
+```
+
+判断の理由を評価するときは、judge のあとに grade を実行する。score は `results/grades.jsonl` があれば、理由の一致の節を足す。評価はモデルによる測定なので、記録の reason を抜き取りで確かめる。
+
+```sh
+go run ./cmd/grade -model claude:opus:high
 go run ./cmd/score > results/summary.md
 ```
 
