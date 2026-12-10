@@ -204,6 +204,4 @@ Implementation Workflow が変更全体を進行
 
 ChatGPT Work と Codex でモデルの選択・見直しを求められた場合は [GPT Model Selection](plugin/skills/gpt-model-selection/SKILL.md) を使う。工程で必要な判断と採用前に検証できる条件から、モデルと推論強度を選ぶ。検査の合否には各工程が定めた成果物の基準を使う。
 
-Codex Desktop では、Skill を選んで同じメッセージに作業を書けば、選んだモデル・推論強度のサブエージェントに作業を委譲し、親チャットが結果を確認する。[Desktop での実行手順](plugin/skills/gpt-model-selection/references/DESKTOP_EXECUTION.md)
-
 [選択基準と CLI の使い方](plugin/skills/gpt-model-selection/references/MODEL_SELECTION.md) に、定型作業を軽量モデルに渡す条件と、検査不合格時の引き継ぎを記す。
