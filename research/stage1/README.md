@@ -7,7 +7,7 @@
 | パス | 内容 |
 |---|---|
 | [cases.yaml](cases.yaml) | 10 の例。対照の軸、モデルに渡す変更の文脈、期待する判断の案と理由、本人が決めた期待する判断 |
-| cases/<ID>/before、after | 変更前と変更後の Go のコード。[equiv_test.go](cases/equiv_test.go) が、公開の振る舞いが同じであることを確かめる。判断は文脈だけで決まる |
+| cases/<ID>/before、after | 変更前と変更後の Go のコード。数量や金額、規則を型で表し、確かめる軸のほかはドメインモデリングをそろえた。[equiv_test.go](cases/equiv_test.go) が、公開の振る舞いが同じであることを確かめる。判断は文脈だけで決まる |
 | [definitions](definitions/) | 判断の条件(none、prose、qdl)ごとにモデルに渡す基準 |
 | cmd/judge | 例、条件、モデル、試行ごとに判断を頼み、`results/judgments.jsonl` に追記する |
 | cmd/score | 記録を集計し、一致率、繰り返しの一致、Fleiss の κ、例ごとの判断の分布を Markdown で出す |
@@ -25,7 +25,7 @@
 ## 実行の前に本人が決めること
 
 1. `cases.yaml` の各例の `proposed_expected`(AI が書いた案)を読み、期待する判断を `owner_expected: adopt` のように、adopt、reject、hold のどれかで書き足す。案と同じなら同じ値を書く。`owner_expected` がない例は、案を期待する判断として採点し、集計に「(案)」と出る。判断に理由を添えるときは `owner_reason` に書く
-2. `definitions/prose.md`、`qdl.yaml`、`examples.md` を確かめる。持ち主が書いた記述を写したもので、例は Go に移した
+2. `definitions/prose.md`、`qdl.yaml`、`examples.md` を確かめる。持ち主が書いた記述を写したもので、`examples.md` の E1〜E3 のコードは、例と同じくドメインモデリングした Go に書き直した。E1〜E3 の推奨と回避の判断は元の記述のままである
 
 
 ## 実行
