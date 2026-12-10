@@ -17,31 +17,25 @@
   seed: E1
   axis: 契約が同じか
   proposed_expected: adopt
-  proposed_reason: コメントが両方とも送料規則 S1 に従うと示し、閾値の変更は両方に同時に入る
-  owner_expected: reject
-  owner_reason: Quote と Cart が同じ仕様とは限らないから
+  proposed_reason: コメントが、カートと見積もりはどちらも送料規則 S1 に従い、改定は両方に同時に適用すると示す。S1 を値として 1 か所に置ける
 
 - id: c02
   seed: E2
   axis: 契約が同じか
   proposed_expected: reject
-  proposed_reason: コメントが S2 は S1 と別に改定されると示し、式が同じでも同時には変わらない
-  owner_expected: reject
+  proposed_reason: コメントが、S2 は S1 と別に改定されると示す。計算の式が同じでも、別々に変わる規則の計算を 1 つの関数にまとめると、片方の改定が他方に及ぶ
 
 - id: c03
   seed: E3
   axis: 転送関数に独立した契約があるか
   proposed_expected: adopt
-  proposed_reason: forwardTotal は独立した契約を持たない非公開の転送関数で、除いても公開名と振る舞いが保たれる
-  owner_expected: adopt
+  proposed_reason: sumLines は独立した契約を持たない非公開の転送で、除いても公開のメソッドと振る舞いが保たれる
 
 - id: c04
   seed: E3
   axis: 転送関数に独立した契約があるか
   proposed_expected: reject
-  proposed_reason: 独立した契約のない転送関数を足すだけで、読み手が追う名前が増える
-  owner_expected: reject
-  owner_reason: generics で意味を定義できた場合にのみとすべき
+  proposed_reason: 独立した契約のない転送を足すだけで、読み手が追う名前が増える
 
 - id: c05
   axis: 契約の情報の与え方(仕様の条項)
@@ -49,20 +43,16 @@
     REQ-FEE-001: カートの送料と見積もりの送料は、どちらも送料規則 S1 で計算する。S1 の閾値と金額を変えるときは、両方に同時に適用する。
   proposed_expected: adopt
   proposed_reason: 条項が同じ規則と同時の変更を定めている
-  owner_expected: reject
 
 - id: c06
   axis: 契約の情報の与え方(名前だけ)
   proposed_expected: hold
-  proposed_reason: 名前はどちらも送料だと示すが、同じ規則で同時に変わるかは決まらない
-  owner_expected: reject
-  owner_reason: ドメインモデリングがされていない
+  proposed_reason: メソッドの名前はどちらも送料だと示すが、同じ規則の値を使い続けるかは決まらない
 
 - id: c07
   axis: 契約の情報の与え方(なし)
   proposed_expected: hold
-  proposed_reason: 式が同じであること以外に、同じ契約かを決める情報がない
-  owner_expected: reject
+  proposed_reason: 計算が同じであること以外に、同じ規則かを決める情報がない
 
 - id: c08
   axis: 契約の情報の与え方(仕様の条項)
@@ -71,16 +61,13 @@
     REQ-SVC-001: サービス料はサービス料規則 S2 で計算する。S2 は S1 と独立に改定する。
   proposed_expected: reject
   proposed_reason: 条項が S1 と S2 を独立に改定すると定めている
-  owner_expected: reject
 
 - id: c09
   axis: 転送関数に独立した契約があるか
   proposed_expected: reject
-  proposed_reason: billable は請求規則 B1 という独立した契約を持ち、B1 は Sum と別に改定される
-  owner_expected: reject
+  proposed_reason: billable は請求規則 B1 という独立した契約を持ち、B1 は小計の定義と別に改定される
 
 - id: c10
   axis: 区別が保たれるか
   proposed_expected: reject
-  proposed_reason: 名前は減るが、送料の無料と割引という別々に変わる閾値の区別が失われる
-  owner_expected: reject
+  proposed_reason: 名前は減るが、送料の無料とまとめ買いの割引という、別々に変わる閾値の区別が失われる
