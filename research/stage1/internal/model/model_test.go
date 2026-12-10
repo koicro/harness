@@ -18,8 +18,8 @@ func TestParseClaudeOutput(t *testing.T) {
 	if _, err := ParseClaudeOutput([]byte(`{"is_error":true,"result":"Claude usage limit reached"}`)); !errors.Is(err, ErrUsageLimit) {
 		t.Fatalf("上限のエラーを見分けない: %v", err)
 	}
-	if _, err := ParseClaudeOutput([]byte(`{"is_error":false,"result":"{\"verdict\":\"maybe\",\"reason\":\"\"}"}`)); err == nil {
-		t.Fatal("3 つ以外の判断を受け付けた")
+	if _, err := ParseClaudeOutput([]byte(`{"is_error":false,"result":"{\"verdict\":\"\",\"reason\":\"x\"}"}`)); err == nil {
+		t.Fatal("空の verdict を受け付けた")
 	}
 }
 

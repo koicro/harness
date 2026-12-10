@@ -155,7 +155,7 @@ func isLimit(s string) bool {
 	return strings.Contains(s, "usage limit") || strings.Contains(s, "rate limit") || strings.Contains(s, "limit reached")
 }
 
-// parseVerdict は、応答から {"verdict", "reason"} の JSON を取り出す。前後に文章があれば、最初の { から最後の } までを読む。
+// parseVerdict は、応答から {"verdict", "reason"} の JSON を取り出す。verdict が取りうる値は、呼び出し側が確かめる。前後に文章があれば、最初の { から最後の } までを読む。
 func parseVerdict(b []byte) (string, string, error) {
 	s := strings.TrimSpace(string(b))
 	if i, j := strings.Index(s, "{"), strings.LastIndex(s, "}"); i >= 0 && j > i {
@@ -168,11 +168,10 @@ func parseVerdict(b []byte) (string, string, error) {
 	if err := json.Unmarshal([]byte(s), &v); err != nil {
 		return "", "", fmt.Errorf("応答に判断の JSON がない: %w", err)
 	}
-	switch v.Verdict {
-	case "adopt", "reject", "hold":
-		return v.Verdict, v.Reason, nil
+	if v.Verdict == "" {
+		return "", v.Reason, errors.New("応答の verdict が空である")
 	}
-	return "", v.Reason, fmt.Errorf("応答の verdict %q が adopt、reject、hold のどれでもない", v.Verdict)
+	return v.Verdict, v.Reason, nil
 }
 
 // Command は、プロンプトを標準入力に渡し、標準出力に {"verdict", "reason"} の JSON を返すコマンドである。

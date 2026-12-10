@@ -32,6 +32,7 @@ func (v Verdict) Valid() bool { return v == Adopt || v == Reject || v == Hold }
 type Case struct {
 	ID               string   `yaml:"id"`
 	Seed             string   `yaml:"seed"`
+	Set              string   `yaml:"set"`
 	Axis             string   `yaml:"axis"`
 	Context          string   `yaml:"context"`
 	ProposedExpected Verdict  `yaml:"proposed_expected"`
@@ -74,8 +75,9 @@ func LoadCases(path string) ([]Case, error) {
 	return cs, nil
 }
 
-// Conditions は判断の条件の名前である。
-var Conditions = []string{"none", "prose", "qdl"}
+// Conditions は判断の条件の名前である。concepts は持ち主が定義した概念だけを、qdl+concepts は qdl に
+// その概念を足して渡す。
+var Conditions = []string{"none", "prose", "qdl", "concepts", "qdl+concepts"}
 
 // Criteria は条件 cond で渡す基準の文面を defsDir から読む。none なら空を返す。
 func Criteria(defsDir, cond string) (string, error) {
@@ -85,8 +87,9 @@ func Criteria(defsDir, cond string) (string, error) {
 		return "", nil
 	case "prose":
 		files = []string{"prose.md"}
-	case "qdl":
+	case "qdl", "qdl+concepts":
 		files = []string{"qdl.yaml", "examples.md"}
+	case "concepts":
 	default:
 		return "", fmt.Errorf("未知の条件 %q", cond)
 	}
@@ -98,7 +101,56 @@ func Criteria(defsDir, cond string) (string, error) {
 		}
 		fmt.Fprintf(&b, "--- %s\n%s\n", f, strings.TrimRight(string(s), "\n"))
 	}
+	if cond == "concepts" || cond == "qdl+concepts" {
+		cs, err := LoadConcepts(filepath.Join(defsDir, "concepts.yaml"))
+		if err != nil {
+			return "", err
+		}
+		b.WriteString("--- concepts\n" + RenderConcepts(cs) + "\n")
+	}
 	return b.String(), nil
+}
+
+// Concept は持ち主が定義した品質の概念である。例と反例は、判断させる例そのものを参照し、
+// 持ち主の判定を含むので、モデルには渡さない。
+type Concept struct {
+	ID          string `yaml:"id"`
+	Name        string `yaml:"name"`
+	Definition  string `yaml:"definition"`
+	AppliesWhen string `yaml:"applies_when"`
+}
+
+// LoadConcepts は concepts.yaml から、モデルに渡す項目だけを読む。定義が空の概念があればエラーにする。
+func LoadConcepts(path string) ([]Concept, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var cs []Concept
+	if err := yaml.Unmarshal(b, &cs); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	for _, c := range cs {
+		if strings.TrimSpace(c.Definition) == "" {
+			return nil, fmt.Errorf("%s: 概念 %s の定義が空である", path, c.ID)
+		}
+	}
+	return cs, nil
+}
+
+// RenderConcepts は概念を、名前、定義、適用する場面の順に書く。
+func RenderConcepts(cs []Concept) string {
+	var b strings.Builder
+	for i, c := range cs {
+		if i > 0 {
+			b.WriteString("\n")
+		}
+		fmt.Fprintf(&b, "## %s(%s)\n\n定義:\n%s\n", c.Name, c.ID, strings.TrimRight(c.Definition, "\n"))
+		if a := strings.TrimSpace(c.AppliesWhen); a != "" {
+			fmt.Fprintf(&b, "\n適用する場面:\n%s\n", strings.TrimRight(c.AppliesWhen, "\n"))
+		}
+	}
+	return strings.TrimRight(b.String(), "\n")
 }
 
 // readSide は cases/<id>/<side>/ の Go のファイルを、名前の順に連結して返す。

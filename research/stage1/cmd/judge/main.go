@@ -133,6 +133,9 @@ func run(root, out, conds, only string, trials, limit int, timeout time.Duration
 					jctx, cancel := context.WithTimeout(ctx, timeout)
 					a, jerr := m.Judge(jctx, prompt, study.ResponseSchema)
 					cancel()
+					if jerr == nil && !study.Verdict(a.Verdict).Valid() {
+						jerr = fmt.Errorf("応答の verdict %q が adopt、reject、hold のどれでもない", a.Verdict)
+					}
 					r := study.Result{Case: c.ID, Condition: cond, Model: m.Name(), Trial: t,
 						Verdict: study.Verdict(a.Verdict), Reason: a.Reason, InputTok: a.InputTok,
 						OutputTok: a.OutputTok, DurationMS: a.Duration.Milliseconds(),

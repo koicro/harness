@@ -6,11 +6,12 @@
 
 | パス | 内容 |
 |---|---|
-| [cases.yaml](cases.yaml) | 10 の例。対照の軸、モデルに渡す変更の文脈、期待する判断の案と理由、本人が決めた期待する判断 |
+| [cases.yaml](cases.yaml) | 20 の例。c01〜c10 は契約と転送の軸の例、h01〜h10 は基準なしでは持ち主と違う判断をしやすいと考えて足した例(set: hard)。対照の軸、モデルに渡す変更の文脈、期待する判断の案と理由、本人が決めた期待する判断 |
 | cases/<ID>/before、after | 変更前と変更後の Go のコード。数量や金額、規則を型で表し、確かめる軸のほかはドメインモデリングをそろえた。[equiv_test.go](cases/equiv_test.go) が、公開の振る舞いが同じであることを確かめる。判断は文脈だけで決まる |
-| [definitions](definitions/) | 判断の条件(none、prose、qdl)ごとにモデルに渡す基準 |
+| [definitions](definitions/) | 判断の条件(none、prose、qdl、concepts、qdl+concepts)ごとにモデルに渡す基準 |
 | cmd/judge | 例、条件、モデル、試行ごとに判断を頼み、`results/judgments.jsonl` に追記する |
 | cmd/label | 例に持ち主の判断を付ける、手元のブラウザで使う画面。[判断を付ける](#判断を付ける)を見る |
+| cmd/grade | 持ち主が理由を書いた例について、判断の理由が持ち主の理由と同じ根拠を挙げたかをモデルに評価させ、`results/grades.jsonl` に追記する |
 | cmd/score | 記録を集計し、一致率、繰り返しの一致、Fleiss の κ、例ごとの判断の分布を Markdown で出す |
 
 ## 判断
@@ -66,6 +67,13 @@ go run ./cmd/judge -model claude:opus:high -trials 1
 go run ./cmd/score > results/summary.md
 ```
 
+判断の理由を評価するときは、judge のあとに grade を実行する。score は `results/grades.jsonl` があれば、理由の一致の節を足す。評価はモデルによる測定なので、記録の reason を抜き取りで確かめる。
+
+```sh
+go run ./cmd/grade -model claude:opus:high
+go run ./cmd/score > results/summary.md
+```
+
 effort ごとに比べるときは、`-model` を繰り返す。試行は試行の番号の順に進むので、途中で止まっても、すべての組の試行の数がそろう。
 
 ```sh
@@ -75,7 +83,7 @@ go run ./cmd/judge -trials 3 \
 ```
 
 - 利用量の上限に達したと Claude Code が返したら、その場で止まる。上限が戻ってから同じコマンドを実行すると、エラーなく終わった試行を飛ばして続きから再開する。`-max <回数>` で 1 回の実行の判断の数を制限できる
-- 判断の数は、例の数 × 条件の数 × モデルの数 × 試行の数である。上の 5 つの effort で 3 試行なら 10 × 3 × 5 × 3 = 450 回
+- 判断の数は、例の数 × 条件の数 × モデルの数 × 試行の数である。上の 5 つの effort で 3 試行なら 20 × 5 × 5 × 3 = 1,500 回
 - `go run ./cmd/judge -dry-run -cases c06 -conditions prose` で、モデルに渡すプロンプトを確かめられる
 
 ## GPT や Gemini で比べる
@@ -86,4 +94,4 @@ go run ./cmd/judge -trials 3 \
 
 - Pro のプランでは `--bare` を使えない(`--bare` は API キーの認証だけを使う)。そのため、利用者の `~/.claude/CLAUDE.md`、設定、プラグインの hook が判断に影響しうる。比べる条件の間では同じなので、条件の差の比較には影響しないが、絶対値は環境に依存する
 - この環境では Claude Code にサインインしておらず、`claude` を呼ぶ部分は、出力の形を単体テストで確かめただけである。実際の呼び出しは、最初の 1 試行で確かめる
-- 例は 10 件で、期待する判断の多くを当てても、定義が実コードで通用するかは分からない。それは段階 1.2 で実コードの例を足して確かめる
+- 例は 20 件で、期待する判断の多くを当てても、定義が実コードで通用するかは分からない。それは段階 1.2 で実コードの例を足して確かめる

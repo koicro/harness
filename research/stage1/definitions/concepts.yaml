@@ -1,0 +1,75 @@
+# 段階 1 の判定で見つかった品質の概念。定義は持ち主が書く。
+#
+# id               概念の識別子。判定の owner_tags に使う
+# name             概念の名前
+# definition       定義。持ち主が書く
+# applies_when     この概念で判断する場面。持ち主が書く
+# examples         この概念を満たす例。case は cases.yaml の例、note はその例で何が満たされているか
+# counterexamples  この概念に反する例
+# open_questions   定義を書くときに決めること。決めたら消す
+#
+# examples と counterexamples の case と、その判定は、持ち主の判定(owner_expected、owner_reason)から写した。
+# note は AI が判定の理由から読み取った案なので、違えば直す。
+
+- id: domain-modeling
+  name: ドメインモデリング
+  definition: |
+    実装対象の状態、制約、振る舞いを正確に表現する。
+    状態はモデルに閉じていなければならない。モデルの振る舞いによってのみ更新される。
+    制約はモデルの状態が破壊されないために守るルールである。
+    振る舞いはモデルが外部から観測され、状態を更新するためのインタフェースである。
+  applies_when: |
+    関数の引数がプリミティブ型で渡されている場面。プリミティブがモデルを表現しているか。
+    構造体やクラスの変数が定義されている場面。構造体とクラスがユースケースのアクターを表現しているか。変数は状態と制約を表現しているか。
+  examples:
+    - case: c01
+      side: after
+      note: 送料規則を ShippingRule という型と S1 という値で表し、カートと見積もりがそれに従う(判定 adopt、「発送ドメインを適切に表現している」)
+  counterexamples:
+    - case: c03
+      side: before と after の両方
+      note: 判定は adopt だが、理由は「Lines がドメインを正確に表現していない」。行の並びをそのままスライスで持っている
+    - case: 1 回目の c01〜c10
+      side: before と after の両方
+      note: 数を受けて数を返すだけで、すべて reject になった(コミット 7cbab14 の cases.yaml)
+  open_questions:
+    - c03 の Lines は、どう表せば正確か(例 明細の型、空でないことの保証)
+    - 変更の前後でドメインモデリングの程度が同じとき、ほかの概念で判断するか
+
+- id: constraint-leak
+  name: 制約の漏洩
+  definition: |
+    制約はモデル内部に閉じる。外部の関数やモデルは、他のモデルの制約に直接アクセスすることはできない。
+  applies_when: |
+    モデルの制約が外部の関数やモデルで表現されている場面。
+  examples:
+    - case: c02
+      side: before
+      note: 閾値と金額を ShippingRule と ServiceFeeRule がそれぞれ持ち、計算はその型のメソッドが行う
+  counterexamples:
+    - case: c02
+      side: after
+      note: feeBelow(n, threshold, fee) が閾値を引数で受け取り、モデルが持つべき制約が関数に漏洩している(判定 reject、「threshold はモデルが持つべき制約だが関数に漏洩している」)
+  open_questions:
+    - 共通の計算を、制約を漏らさずに共有する形はあるか(例 ジェネリクスで規則の種類を型引数にする)。1 回目の c04 の理由「generics で意味を定義できた場合にのみとすべき」と同じ考えか
+
+- id: excess
+  name: 過剰
+  definition: |
+    モデルの原子性の境界。例えば木を表現するときに枝まで分解するのか、枝の先にある実や花まで分解するのか。
+    ユースケースが必要とする以上の分解はしない。
+  applies_when: |
+    モデルに同じ意味をもつ振る舞いが存在する場面。その関数、変数を削除しても意味が変わらない場面。
+  examples:
+    - case: c09
+      side: after
+      note: 請求額を小計から直接求め、モデルが保証しない請求規則 B1 の転送を除く(判定 adopt、「billable が Order の小計であることが保証されない」)
+  counterexamples:
+    - case: c02
+      side: after
+      note: 2 つの規則のために共通の関数を足した(判定 reject、理由の一部が「過剰」)
+  contrast:
+    - case: c10
+      note: 将来別々に変わりうる区別は、型や定数としてモデルに表れていれば残す(判定 reject、「送料とまとめ買いの制約が未来永劫同じとは限らない」)。c09 との違いは、区別がモデルに表れているかであることを、持ち主が確かめた
+  open_questions:
+    - コメントや仕様の条項に書かれた「将来別に変わる」は、モデルに表れていなければ考慮しない、でよいか
