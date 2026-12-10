@@ -56,7 +56,8 @@ table.diff { tab-size: 4; width: 100%; border-collapse: collapse; table-layout: 
 table.diff td { padding: 0 8px; vertical-align: top; white-space: pre-wrap; word-break: break-all; }
 table.diff td.no { width: 40px; text-align: right; color: var(--muted); user-select: none; padding: 0 6px; }
 table.diff col.no { width: 40px; }
-table.diff td.sep { border-left: 1px solid var(--line); }
+table.diff th { text-align: left; font-weight: 600; font-family: system-ui, sans-serif; font-size: 12px; padding: 3px 8px; color: var(--muted); border-bottom: 1px solid var(--line); }
+table.diff th.sep, table.diff td.sep { border-left: 1px solid var(--line); }
 tr.del td.l, tr.change td.l { background: var(--del); }
 tr.add td.r, tr.change td.r { background: var(--add); }
 tr.del td.l.no, tr.change td.l.no { background: var(--del-strong); }
@@ -264,7 +265,8 @@ function inline(a, b) {
 }
 
 function diffTable(rows) {
-  const t = el("table", { class: "diff" }, el("colgroup", {}, el("col", { class: "no" }), el("col"), el("col", { class: "no" }), el("col")));
+  const t = el("table", { class: "diff" }, el("colgroup", {}, el("col", { class: "no" }), el("col"), el("col", { class: "no" }), el("col")),
+    el("thead", {}, el("tr", {}, el("th", { colspan: "2" }, "変更前 (before)"), el("th", { colspan: "2", class: "sep" }, "変更後 (after)"))));
   for (const r of rows) {
     let L = r.lno ? highlight(r.left) : null, R = r.rno ? highlight(r.right) : null;
     if (r.kind === "change") [L, R] = inline(r.left, r.right);
