@@ -4,10 +4,13 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -24,24 +27,25 @@ func (l *list) String() string     { return strings.Join(*l, ",") }
 func (l *list) Set(s string) error { *l = append(*l, s); return nil }
 
 func main() {
-	var models list
+	var models, plugins list
 	root := flag.String("root", ".", "段階 1 のディレクトリ(cases.yaml、cases/、definitions/ がある場所)")
 	out := flag.String("out", "results/judgments.jsonl", "記録のファイル")
-	conds := flag.String("conditions", strings.Join(study.Conditions, ","), "判断の条件(カンマ区切り)")
+	conds := flag.String("conditions", strings.Join(study.DefaultConditions, ","), "判断の条件(カンマ区切り)。"+strings.Join(study.Conditions, "、")+" から選ぶ")
 	only := flag.String("cases", "", "対象の例の ID(カンマ区切り)。空ならすべて")
 	trials := flag.Int("trials", 3, "条件とモデルの組ごとの試行の数")
 	limit := flag.Int("max", 0, "この実行で行う試行の上限。0 なら上限なし")
 	timeout := flag.Duration("timeout", 5*time.Minute, "1 回の判断の時間の上限")
 	dry := flag.Bool("dry-run", false, "モデルを呼ばず、最初の試行のプロンプトを表示する")
 	flag.Var(&models, "model", "モデル。claude:<モデル>:<effort> か cmd:<名前>:<コマンド>。繰り返して指定する")
+	flag.Var(&plugins, "plugin-dir", "skill の条件で読み込むプラグインのディレクトリ。繰り返して指定する")
 	flag.Parse()
-	if err := run(*root, *out, *conds, *only, *trials, *limit, *timeout, *dry, models); err != nil {
+	if err := run(*root, *out, *conds, *only, *trials, *limit, *timeout, *dry, models, plugins); err != nil {
 		fmt.Fprintln(os.Stderr, "judge:", err)
 		os.Exit(1)
 	}
 }
 
-func run(root, out, conds, only string, trials, limit int, timeout time.Duration, dry bool, specs []string) error {
+func run(root, out, conds, only string, trials, limit int, timeout time.Duration, dry bool, specs, plugins []string) error {
 	if len(specs) == 0 && !dry {
 		return errors.New("-model を 1 つ以上指定する")
 	}
@@ -76,6 +80,26 @@ func run(root, out, conds, only string, trials, limit int, timeout time.Duration
 	}
 	criteria := map[string]string{}
 	condList := strings.Split(conds, ",")
+	needPlugins := false
+	for _, c := range condList {
+		needPlugins = needPlugins || study.UsesPlugins(c)
+	}
+	var pluginHash string
+	if needPlugins {
+		if len(plugins) == 0 {
+			return errors.New("skill の条件には -plugin-dir でプラグインを指定する")
+		}
+		for i, d := range plugins {
+			abs, err := filepath.Abs(d)
+			if err != nil {
+				return err
+			}
+			plugins[i] = abs
+		}
+		if pluginHash, err = hashDirs(plugins); err != nil {
+			return err
+		}
+	}
 	for _, c := range condList {
 		s, err := study.Criteria(filepath.Join(root, "definitions"), c)
 		if err != nil {
@@ -131,7 +155,11 @@ func run(root, out, conds, only string, trials, limit int, timeout time.Duration
 						return err
 					}
 					jctx, cancel := context.WithTimeout(ctx, timeout)
-					a, jerr := m.Judge(jctx, prompt, study.ResponseSchema)
+					req := model.Request{Prompt: prompt, Schema: study.ResponseSchema}
+					if study.UsesPlugins(cond) {
+						req.PluginDirs = plugins
+					}
+					a, jerr := m.Judge(jctx, req)
 					cancel()
 					if jerr == nil && !study.Verdict(a.Verdict).Valid() {
 						jerr = fmt.Errorf("応答の verdict %q が adopt、reject、hold のどれでもない", a.Verdict)
@@ -139,7 +167,10 @@ func run(root, out, conds, only string, trials, limit int, timeout time.Duration
 					r := study.Result{Case: c.ID, Condition: cond, Model: m.Name(), Trial: t,
 						Verdict: study.Verdict(a.Verdict), Reason: a.Reason, InputTok: a.InputTok,
 						OutputTok: a.OutputTok, DurationMS: a.Duration.Milliseconds(),
-						At: time.Now().UTC().Format(time.RFC3339)}
+						At: time.Now().UTC().Format(time.RFC3339), Loaded: (*study.Loaded)(a.Loaded), SkillsUsed: a.SkillsUsed}
+					if study.UsesPlugins(cond) {
+						r.PluginHash = pluginHash
+					}
 					if jerr != nil {
 						r.Verdict, r.Error = "", jerr.Error()
 					}
@@ -171,4 +202,34 @@ func orErr(r study.Result) string {
 		return "エラー: " + r.Error
 	}
 	return string(r.Verdict)
+}
+
+// hashDirs は、ディレクトリの中のファイルの相対パスと中身から、SHA-256 の値を作る。
+func hashDirs(dirs []string) (string, error) {
+	h := sha256.New()
+	for _, d := range dirs {
+		err := filepath.WalkDir(d, func(p string, e fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if e.IsDir() {
+				if e.Name() == ".git" {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			b, err := os.ReadFile(p)
+			if err != nil {
+				return err
+			}
+			rel, _ := filepath.Rel(d, p)
+			fmt.Fprintf(h, "%s\x00%d\x00", filepath.ToSlash(rel), len(b))
+			h.Write(b)
+			return nil
+		})
+		if err != nil {
+			return "", err
+		}
+	}
+	return hex.EncodeToString(h.Sum(nil))[:16], nil
 }

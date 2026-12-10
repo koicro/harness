@@ -3,6 +3,7 @@ package model
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -23,16 +24,59 @@ func TestParseClaudeOutput(t *testing.T) {
 	}
 }
 
+func TestParseClaudeStream(t *testing.T) {
+	out := `{"type":"system","subtype":"init","claude_code_version":"2.1.341","tools":["Skill"],"skills":["quality"],"agents":["Explore"],"plugins":[{"name":"koicro-dev","source":"koicro-dev@inline"}],"mcp_servers":[]}
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"koicro-dev:quality"}}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"StructuredOutput","input":{"verdict":"adopt","reason":"モデルに閉じる"}}]}}
+{"type":"result","is_error":false,"result":"","duration_ms":900,"usage":{"input_tokens":3,"output_tokens":4}}
+`
+	a, err := ParseClaudeOutput([]byte(out))
+	if err != nil || a.Verdict != "adopt" || a.Reason != "モデルに閉じる" {
+		t.Fatalf("%+v, %v", a, err)
+	}
+	if a.Loaded == nil || a.Loaded.CLIVersion != "2.1.341" || !slices.Equal(a.Loaded.Plugins, []string{"koicro-dev@inline"}) ||
+		!slices.Equal(a.Loaded.Skills, []string{"quality"}) || a.Loaded.MCPServers == nil {
+		t.Fatalf("読み込んだものを取り出せない: %+v", a.Loaded)
+	}
+	if !slices.Equal(a.SkillsUsed, []string{"koicro-dev:quality"}) {
+		t.Fatalf("読んだスキルを取り出せない: %v", a.SkillsUsed)
+	}
+	if _, err := ParseClaudeOutput([]byte(`{"type":"system","subtype":"init"}`)); err == nil {
+		t.Fatal("result がない出力を受け付けた")
+	}
+}
+
+func TestClaudeArgsIsolateOwnerEnvironment(t *testing.T) {
+	c := &Claude{Model: "opus"}
+	args := c.Args(Request{Schema: "{}"})
+	joined := strings.Join(args, " ")
+	for _, want := range []string{"--setting-sources  ", "--strict-mcp-config", "--tools Skill", "--no-session-persistence", "--output-format stream-json"} {
+		if !strings.Contains(joined+" ", want) {
+			t.Fatalf("%q がない: %v", want, args)
+		}
+	}
+	if slices.Contains(args, "--plugin-dir") {
+		t.Fatal("プラグインを指定しないのに --plugin-dir を渡した")
+	}
+	args = c.Args(Request{Schema: "{}", PluginDirs: []string{"/p/a", "/p/b"}})
+	if !strings.Contains(strings.Join(args, " "), "--plugin-dir /p/a --plugin-dir /p/b") {
+		t.Fatalf("プラグインを渡していない: %v", args)
+	}
+	if _, err := (&Command{Label: "x", Argv: []string{"true"}}).Judge(t.Context(), Request{PluginDirs: []string{"/p"}}); err == nil {
+		t.Fatal("コマンドのモデルにプラグインを渡せてしまう")
+	}
+}
+
 func TestParseSpecs(t *testing.T) {
 	m, err := Parse("claude:opus:high")
 	if err != nil || m.Name() != "claude/opus/high" {
 		t.Fatalf("%v, %v", m, err)
 	}
-	if !slices.Contains(m.(*Claude).Args("{}"), "--effort") {
+	if !slices.Contains(m.(*Claude).Args(Request{Schema: "{}"}), "--effort") {
 		t.Fatal("effort を渡していない")
 	}
 	m, _ = Parse("claude:opus")
-	if slices.Contains(m.(*Claude).Args("{}"), "--effort") || m.Name() != "claude/opus" {
+	if slices.Contains(m.(*Claude).Args(Request{Schema: "{}"}), "--effort") || m.Name() != "claude/opus" {
 		t.Fatal("effort を指定しないのに渡した")
 	}
 	if m, err := Parse("cmd:gpt:./judge-gpt.sh --x"); err != nil || m.Name() != "cmd/gpt" {

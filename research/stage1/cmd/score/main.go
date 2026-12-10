@@ -172,7 +172,86 @@ func report(w io.Writer, cases []study.Case, rs []study.Result) error {
 		}
 		fmt.Fprintf(w, "| %s | %s | %s | %s |\n", c.ID, c.Axis, label, strings.Join(cells, " | "))
 	}
+	reportLoaded(w, rs)
 	return nil
+}
+
+// reportLoaded は、判断した環境が読み込んだものと、判断の途中で読んだスキルを、条件とモデルごとにまとめる。
+// 読み込んだものを記録していない判断しかなければ、節を出さない。
+func reportLoaded(w io.Writer, rs []study.Result) {
+	type agg struct {
+		n, recorded, usedAny int
+		loaded, used         map[string]int
+	}
+	byGroup := map[group]*agg{}
+	var keys []group
+	for _, r := range rs {
+		if r.Error != "" {
+			continue
+		}
+		g := group{r.Condition, r.Model}
+		a := byGroup[g]
+		if a == nil {
+			a = &agg{loaded: map[string]int{}, used: map[string]int{}}
+			byGroup[g] = a
+			keys = append(keys, g)
+		}
+		a.n++
+		if r.Loaded != nil {
+			a.recorded++
+			desc := fmt.Sprintf("CLI %s、プラグイン %s、MCP %s", r.Loaded.CLIVersion, joinOr(r.Loaded.Plugins, " "), joinOr(r.Loaded.MCPServers, " "))
+			if r.PluginHash != "" {
+				desc += "、プラグインの版 " + r.PluginHash
+			}
+			a.loaded[desc]++
+		}
+		if len(r.SkillsUsed) > 0 {
+			a.usedAny++
+		}
+		for _, s := range r.SkillsUsed {
+			a.used[s]++
+		}
+	}
+	any := false
+	for _, a := range byGroup {
+		any = any || a.recorded > 0
+	}
+	if !any {
+		return
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		if keys[i].cond != keys[j].cond {
+			return keys[i].cond < keys[j].cond
+		}
+		return keys[i].model < keys[j].model
+	})
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "## 読み込んだものと読んだスキル")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "読み込んだものは、Claude Code が起動時に報告した一覧で、組み込みのプラグインも含む。同じ条件とモデルで一覧が違う判断があれば、別の行になる。「スキルを読んだ判断」は、判断の途中で Skill ツールを 1 回以上呼んだ判断の割合。")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "| 条件 | モデル | 判断の数 | 記録あり | 読み込んだもの | スキルを読んだ判断 | 読んだスキル |")
+	fmt.Fprintln(w, "|---|---|---|---|---|---|---|")
+	for _, g := range keys {
+		a := byGroup[g]
+		var loaded []string
+		for _, d := range study.SortedKeys(a.loaded) {
+			loaded = append(loaded, fmt.Sprintf("%s(%d)", d, a.loaded[d]))
+		}
+		var used []string
+		for _, s := range study.SortedKeys(a.used) {
+			used = append(used, fmt.Sprintf("%s(%d)", s, a.used[s]))
+		}
+		fmt.Fprintf(w, "| %s | %s | %d | %d | %s | %s | %s |\n", g.cond, g.model, a.n, a.recorded,
+			joinOr(loaded, "<br>"), pct(a.usedAny, a.n), joinOr(used, "<br>"))
+	}
+}
+
+func joinOr(s []string, sep string) string {
+	if len(s) == 0 {
+		return "なし"
+	}
+	return strings.Join(s, sep)
 }
 
 // trialRows は、試行の数が最も多い例と同じ数の試行がある例だけを、κ の行にする。

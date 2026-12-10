@@ -76,20 +76,27 @@ func LoadCases(path string) ([]Case, error) {
 }
 
 // Conditions は判断の条件の名前である。concepts は持ち主が定義した概念だけを、qdl+concepts は qdl に
-// その概念を足して渡す。
-var Conditions = []string{"none", "prose", "qdl", "concepts", "qdl+concepts"}
+// その概念を足して渡す。skill は持ち主のプラグインを読み込み、モデルが Skill ツールでスキルを読めるようにする。
+// skill+concepts は、それに持ち主が定義した概念を足す。
+var Conditions = []string{"none", "prose", "qdl", "concepts", "qdl+concepts", "skill", "skill+concepts"}
+
+// DefaultConditions は、judge が既定で使う条件である。
+var DefaultConditions = []string{"none", "skill", "skill+concepts"}
+
+// UsesPlugins は、条件 cond で持ち主のプラグインを読み込むかを返す。
+func UsesPlugins(cond string) bool { return cond == "skill" || cond == "skill+concepts" }
 
 // Criteria は条件 cond で渡す基準の文面を defsDir から読む。none なら空を返す。
 func Criteria(defsDir, cond string) (string, error) {
 	var files []string
 	switch cond {
-	case "none":
+	case "none", "skill":
 		return "", nil
 	case "prose":
 		files = []string{"prose.md"}
 	case "qdl", "qdl+concepts":
 		files = []string{"qdl.yaml", "examples.md"}
-	case "concepts":
+	case "concepts", "skill+concepts":
 	default:
 		return "", fmt.Errorf("未知の条件 %q", cond)
 	}
@@ -101,7 +108,7 @@ func Criteria(defsDir, cond string) (string, error) {
 		}
 		fmt.Fprintf(&b, "--- %s\n%s\n", f, strings.TrimRight(string(s), "\n"))
 	}
-	if cond == "concepts" || cond == "qdl+concepts" {
+	if strings.HasSuffix(cond, "concepts") {
 		cs, err := LoadConcepts(filepath.Join(defsDir, "concepts.yaml"))
 		if err != nil {
 			return "", err
@@ -225,6 +232,21 @@ type Result struct {
 	OutputTok  int     `json:"output_tokens"`
 	DurationMS int64   `json:"duration_ms"`
 	At         string  `json:"at"`
+	// Loaded は、判断した環境が起動時に読み込んだものである。SkillsUsed は、判断の途中でモデルが読んだスキルである。
+	// PluginHash は、読み込ませたプラグインのファイルの中身から作った値で、スキルの版を見分ける。
+	Loaded     *Loaded  `json:"loaded,omitempty"`
+	SkillsUsed []string `json:"skills_used,omitempty"`
+	PluginHash string   `json:"plugin_hash,omitempty"`
+}
+
+// Loaded は、Claude Code が起動時に読み込んだものの一覧である。
+type Loaded struct {
+	CLIVersion string   `json:"cli_version,omitempty"`
+	Tools      []string `json:"tools"`
+	Plugins    []string `json:"plugins"`
+	Skills     []string `json:"skills"`
+	Agents     []string `json:"agents"`
+	MCPServers []string `json:"mcp_servers"`
 }
 
 // Key は再開のときに同じ試行を見分ける。

@@ -78,7 +78,7 @@ func TestRepositoryCasesLoadAndBuildPrompts(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%s/%s: %v", c.ID, cond, err)
 			}
-			if (cond == "none") == strings.Contains(p, "## 判断の基準") {
+			if (cond == "none" || cond == "skill") == strings.Contains(p, "## 判断の基準") {
 				t.Fatalf("%s/%s: 基準の有無が条件と合わない", c.ID, cond)
 			}
 			// 期待する判断の案や理由と、概念の例に書いた判定をプロンプトに漏らさない
@@ -95,7 +95,7 @@ func TestRepositoryCasesLoadAndBuildPrompts(t *testing.T) {
 }
 
 func TestConceptsConditionAddsOwnerDefinitions(t *testing.T) {
-	for cond, withQDL := range map[string]bool{"concepts": false, "qdl+concepts": true} {
+	for cond, withQDL := range map[string]bool{"concepts": false, "qdl+concepts": true, "skill+concepts": false} {
 		crit, err := Criteria("../../definitions", cond)
 		if err != nil {
 			t.Fatal(err)

@@ -91,7 +91,7 @@ func run(root, in, out, spec string, limit int, timeout time.Duration) error {
 			return ctx.Err()
 		}
 		jctx, cancel := context.WithTimeout(ctx, timeout)
-		a, gerr := m.Judge(jctx, study.GradePrompt(or, r.Reason), study.GradeSchema)
+		a, gerr := m.Judge(jctx, model.Request{Prompt: study.GradePrompt(or, r.Reason), Schema: study.GradeSchema})
 		cancel()
 		if gerr == nil && !study.Match(a.Verdict).Valid() {
 			gerr = fmt.Errorf("応答の verdict %q が same、partial、different のどれでもない", a.Verdict)
