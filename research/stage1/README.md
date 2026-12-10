@@ -15,7 +15,7 @@
 ## 実行の前に本人が決めること
 
 1. `cases.json` の各例の `proposed_expected`(AI が書いた案)を読み、期待する判断を `owner_expected` に `"adopt"`、`"reject"`、`"hold"` のどれかで書く。案と同じなら同じ値を書く。`owner_expected` が `null` の例は、案を期待する判断として採点し、集計に「(案)」と出る
-2. `definitions/prose.md`、`qdl.yaml`、`examples.md` を確かめる。設計思想草案の記述を写したもので、例は Go に移した
+2. `definitions/prose.md`、`qdl.yaml`、`examples.md` を確かめる。持ち主が書いた記述を写したもので、例は Go に移した
 
 案に迷った例は c06(名前だけが同じ概念を示す)と c07(契約の情報がない)で、どちらも hold を案にした。
 
