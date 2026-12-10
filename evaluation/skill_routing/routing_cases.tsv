@@ -1,7 +1,7 @@
 ログイン画面にパスワードの表示切替ボタンを追加して	implementation-workflow
 src/report.py の build_summary 関数を2つに分けるべきか1つのままがいいか、命名も含めて意見がほしい	code-quality-engineering
 本番環境でだけ CSV 出力が文字化けする原因を調べて。修正はまだしないで	debugging
-保存すると日付が1日ずれるバグを直して	implementation-workflow
+保存ボタンを続けて2回押すと同じタスクが2件できるバグを直して	implementation-workflow
 この差分をレビューして合否を判定して	implementation-review
 read_buffer の呼び出し元と、失敗時に守るべき契約を調べて	codebase-analysis
 注文の取消と返金の状態をどのモジュールが持つべきか決めたい	software-design

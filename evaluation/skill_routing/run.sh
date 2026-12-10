@@ -33,7 +33,9 @@ print(model, skill)'
 version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$plugin_dir/.claude-plugin/plugin.json")
 commit=$(git -C "$plugin_dir" rev-parse --short HEAD 2>/dev/null || echo "not a git checkout")
 if [ -n "$(git -C "$plugin_dir" status --porcelain -- . 2>/dev/null)" ]; then commit="$commit + uncommitted changes"; fi
-echo "Claude Code $(claude --version | cut -d" " -f1), plugin $version ($commit), $(date -u +%Y-%m-%d)"
+cases_commit=$(git -C "$(dirname "$cases")" log -1 --format=%h -- "$cases" 2>/dev/null || echo "?")
+if [ -n "$(git -C "$(dirname "$cases")" status --porcelain -- "$cases" 2>/dev/null)" ]; then cases_commit="$cases_commit + uncommitted changes"; fi
+echo "Claude Code $(claude --version | cut -d" " -f1), plugin $version ($commit), cases $cases_commit, $(date -u +%Y-%m-%d)"
 echo
 echo "| 依頼文 | 期待 | 結果 | 一致 |"
 echo "|---|---|---|---|"
