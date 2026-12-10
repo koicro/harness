@@ -16,7 +16,7 @@ func main() {
 	root := flag.String("root", ".", "段階 1 のディレクトリ")
 	in := flag.String("in", "results/judgments.jsonl", "記録のファイル")
 	flag.Parse()
-	cases, err := study.LoadCases(filepath.Join(*root, "cases.json"))
+	cases, err := study.LoadCases(filepath.Join(*root, "cases.yaml"))
 	if err == nil {
 		var rs []study.Result
 		if rs, err = study.LoadResults(*in); err == nil {
@@ -86,7 +86,7 @@ func report(w io.Writer, cases []study.Case, rs []study.Result) error {
 					if ok {
 						hit++
 					}
-					if byID[id].Seed == nil {
+					if byID[id].Seed == "" {
 						nNoSeed++
 						if ok {
 							hitNoSeed++

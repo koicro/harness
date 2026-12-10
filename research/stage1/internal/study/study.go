@@ -3,6 +3,7 @@ package study
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +12,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // Verdict は判断の結果である。
@@ -27,13 +30,13 @@ func (v Verdict) Valid() bool { return v == Adopt || v == Reject || v == Hold }
 
 // Case は判断の例である。before と after のコードは cases/<ID>/ に置く。
 type Case struct {
-	ID               string   `json:"id"`
-	Seed             *string  `json:"seed"`
-	Axis             string   `json:"axis"`
-	Context          string   `json:"context"`
-	ProposedExpected Verdict  `json:"proposed_expected"`
-	ProposedReason   string   `json:"proposed_reason"`
-	OwnerExpected    *Verdict `json:"owner_expected"`
+	ID               string   `yaml:"id"`
+	Seed             string   `yaml:"seed"`
+	Axis             string   `yaml:"axis"`
+	Context          string   `yaml:"context"`
+	ProposedExpected Verdict  `yaml:"proposed_expected"`
+	ProposedReason   string   `yaml:"proposed_reason"`
+	OwnerExpected    *Verdict `yaml:"owner_expected"`
 }
 
 // Expected は採点に使う期待する判断を返す。持ち主が決めていなければ、案を返し、decided は false である。
@@ -44,14 +47,16 @@ func (c Case) Expected() (v Verdict, decided bool) {
 	return c.ProposedExpected, false
 }
 
-// LoadCases は cases.json を読む。
+// LoadCases は cases.yaml を読む。未知の項目があれば、書き間違いとしてエラーにする。
 func LoadCases(path string) ([]Case, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
 	var cs []Case
-	if err := json.Unmarshal(b, &cs); err != nil {
+	dec := yaml.NewDecoder(bytes.NewReader(b))
+	dec.KnownFields(true)
+	if err := dec.Decode(&cs); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	seen := map[string]bool{}
@@ -134,7 +139,7 @@ func Prompt(casesDir string, c Case, criteria string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	ctx := c.Context
+	ctx := strings.TrimRight(c.Context, "\n")
 	if ctx == "" {
 		ctx = "(なし)"
 	}

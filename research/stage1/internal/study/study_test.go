@@ -49,15 +49,19 @@ func TestDoneRetriesErrors(t *testing.T) {
 }
 
 func TestLoadCasesRejectsDuplicates(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "cases.json")
-	os.WriteFile(p, []byte(`[{"id":"a","proposed_expected":"adopt"},{"id":"a","proposed_expected":"hold"}]`), 0o644)
+	p := filepath.Join(t.TempDir(), "cases.yaml")
+	os.WriteFile(p, []byte("- {id: a, proposed_expected: adopt}\n- {id: a, proposed_expected: hold}\n"), 0o644)
 	if _, err := LoadCases(p); err == nil {
 		t.Fatal("重複した ID を受け付けた")
+	}
+	os.WriteFile(p, []byte("- {id: a, proposed_expected: adopt, owner_expect: hold}\n"), 0o644)
+	if _, err := LoadCases(p); err == nil {
+		t.Fatal("書き間違えた項目の名前を受け付けた")
 	}
 }
 
 func TestRepositoryCasesLoadAndBuildPrompts(t *testing.T) {
-	cs, err := LoadCases("../../cases.json")
+	cs, err := LoadCases("../../cases.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

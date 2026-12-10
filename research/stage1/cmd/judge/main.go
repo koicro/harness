@@ -25,7 +25,7 @@ func (l *list) Set(s string) error { *l = append(*l, s); return nil }
 
 func main() {
 	var models list
-	root := flag.String("root", ".", "段階 1 のディレクトリ(cases.json、cases/、definitions/ がある場所)")
+	root := flag.String("root", ".", "段階 1 のディレクトリ(cases.yaml、cases/、definitions/ がある場所)")
 	out := flag.String("out", "results/judgments.jsonl", "記録のファイル")
 	conds := flag.String("conditions", strings.Join(study.Conditions, ","), "判断の条件(カンマ区切り)")
 	only := flag.String("cases", "", "対象の例の ID(カンマ区切り)。空ならすべて")
@@ -45,7 +45,7 @@ func run(root, out, conds, only string, trials, limit int, timeout time.Duration
 	if len(specs) == 0 && !dry {
 		return errors.New("-model を 1 つ以上指定する")
 	}
-	cases, err := study.LoadCases(filepath.Join(root, "cases.json"))
+	cases, err := study.LoadCases(filepath.Join(root, "cases.yaml"))
 	if err != nil {
 		return err
 	}
@@ -62,7 +62,7 @@ func run(root, out, conds, only string, trials, limit int, timeout time.Duration
 			}
 		}
 		if len(want) > 0 {
-			return fmt.Errorf("cases.json にない例: %v", study.SortedKeys(want))
+			return fmt.Errorf("cases.yaml にない例: %v", study.SortedKeys(want))
 		}
 		cases = sel
 	}
