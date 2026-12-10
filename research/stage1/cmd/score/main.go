@@ -75,13 +75,13 @@ func report(w io.Writer, cases []study.Case, rs []study.Result) error {
 	fmt.Fprintf(w, "期待する判断を持ち主が決めた例: %d / %d。決めていない例は、案を期待する判断として採点する。\n\n", decided, len(cases))
 	fmt.Fprintln(w, "## 条件とモデルごとの結果")
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "一致率は、期待する判断と同じだった判断の割合。「種を除く」は E1〜E3 を種にした例を除いた値で、qdl の条件では E1〜E3 を例として渡すため、こちらを見る。繰り返しの一致は、例ごとの最も多い判断の割合の平均。")
+	fmt.Fprintln(w, "一致率は、期待する判断と同じだった判断の割合。「種を除く」は E1〜E3 を種にした例を除いた値で、qdl の条件では E1〜E3 を例として渡すため、こちらを見る。「hard」は、基準なしでは持ち主と違う判断をしやすいと考えて足した例だけの値。繰り返しの一致は、例ごとの最も多い判断の割合の平均。")
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "| 条件 | モデル | 判断の数 | エラー | 一致率 | 一致率(種を除く) | 繰り返しの一致 | 入力トークン | 出力トークン |")
-	fmt.Fprintln(w, "|---|---|---|---|---|---|---|---|---|")
+	fmt.Fprintln(w, "| 条件 | モデル | 判断の数 | エラー | 一致率 | 一致率(種を除く) | 一致率(hard) | 繰り返しの一致 | 入力トークン | 出力トークン |")
+	fmt.Fprintln(w, "|---|---|---|---|---|---|---|---|---|---|")
 	for _, cond := range study.SortedKeys(v) {
 		for _, m := range study.SortedKeys(v[cond]) {
-			var n, hit, nNoSeed, hitNoSeed int
+			var n, hit, nNoSeed, hitNoSeed, nHard, hitHard int
 			var modalSum float64
 			for id, vs := range v[cond][m] {
 				exp, _ := byID[id].Expected()
@@ -93,6 +93,12 @@ func report(w io.Writer, cases []study.Case, rs []study.Result) error {
 					if ok {
 						hit++
 					}
+					if byID[id].Set == "hard" {
+						nHard++
+						if ok {
+							hitHard++
+						}
+					}
 					if byID[id].Seed == "" {
 						nNoSeed++
 						if ok {
@@ -102,8 +108,8 @@ func report(w io.Writer, cases []study.Case, rs []study.Result) error {
 				}
 			}
 			g := group{cond, m}
-			fmt.Fprintf(w, "| %s | %s | %d | %d | %s | %s | %s | %d | %d |\n", cond, m, n, errs[g],
-				pct(hit, n), pct(hitNoSeed, nNoSeed), pctf(modalSum/float64(len(v[cond][m]))), tokens[g][0], tokens[g][1])
+			fmt.Fprintf(w, "| %s | %s | %d | %d | %s | %s | %s | %s | %d | %d |\n", cond, m, n, errs[g],
+				pct(hit, n), pct(hitNoSeed, nNoSeed), pct(hitHard, nHard), pctf(modalSum/float64(len(v[cond][m]))), tokens[g][0], tokens[g][1])
 		}
 	}
 	fmt.Fprintln(w)

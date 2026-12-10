@@ -32,6 +32,7 @@ func (v Verdict) Valid() bool { return v == Adopt || v == Reject || v == Hold }
 type Case struct {
 	ID               string   `yaml:"id"`
 	Seed             string   `yaml:"seed"`
+	Set              string   `yaml:"set"`
 	Axis             string   `yaml:"axis"`
 	Context          string   `yaml:"context"`
 	ProposedExpected Verdict  `yaml:"proposed_expected"`

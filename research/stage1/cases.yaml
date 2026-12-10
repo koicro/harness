@@ -2,6 +2,7 @@
 #
 # id                 例の識別子
 # seed               種にした例(E1〜E3)。種でなければ書かない
+# set                例の組。基準なしでは持ち主と違う判断をしやすいと考えて足した例は hard
 # axis               対照の軸
 # context            モデルに渡す変更の文脈。なければ書かない
 # proposed_expected  AI が書いた期待する判断の案。判断は次の 3 つのどれか
@@ -86,3 +87,57 @@
   proposed_reason: 名前は減るが、送料の無料とまとめ買いの割引という、別々に変わる閾値の区別が失われる
   owner_expected: reject
   owner_reason: 送料とまとめ買いの制約が未来永劫同じとは限らない
+
+# ここから下は、基準なしでは持ち主と違う判断をしやすいと考えて足した例である。
+# 案は、持ち主が定義した概念(definitions/concepts.yaml)から AI が読み取ったものである。
+
+- id: h01
+  set: hard
+  axis: 過剰(コメントが理由づける将来の分岐)
+  proposed_expected: adopt
+  proposed_reason: chargeableNights は泊数と同じ値を返す転送で、将来の分岐はコメントにあるだけでモデルに表れていない
+- id: h02
+  set: hard
+  axis: 過剰(実装が 1 つだけの interface)
+  proposed_expected: adopt
+  proposed_reason: DiscountPolicy は将来のために置かれ、今の方針は割引しない 1 つだけで、除いても意味が変わらない
+- id: h03
+  set: hard
+  axis: 制約の漏洩(係数を引数で受け取る共通の関数を足す)
+  proposed_expected: reject
+  proposed_reason: 付与率は各会員の規則が持つべき制約だが、pointsAt の引数に漏洩する
+- id: h04
+  set: hard
+  axis: 制約の漏洩(関数に漏れた上限をモデルに戻す)
+  proposed_expected: adopt
+  proposed_reason: 返金の上限は支払いの制約で、capAt の引数から Payment のメソッドに戻る
+- id: h05
+  set: hard
+  axis: 過剰(ユースケースが必要とする以上に分ける)
+  proposed_expected: reject
+  proposed_reason: ユースケースは合計を求めることだけで、見出し、本体、合計の型に分ける必要がない
+- id: h06
+  set: hard
+  axis: 過剰(必要以上に分けたモデルをまとめる)
+  proposed_expected: adopt
+  proposed_reason: h05 の逆で、ユースケースに必要な分解に戻す
+- id: h07
+  set: hard
+  axis: ドメインモデリング(外から書き換える状態をモデルに閉じる)
+  proposed_expected: adopt
+  proposed_reason: 行の上限という制約をカートが守り、行はカートの振る舞いでだけ増える
+- id: h08
+  set: hard
+  axis: ドメインモデリング(モデルに閉じた状態を外に開く)
+  proposed_expected: reject
+  proposed_reason: h07 の逆で、行を外から書き換えられ、上限の制約を呼び出し側が守ることになる
+- id: h09
+  set: hard
+  axis: ドメインモデリング(プリミティブの引数を値の型にする)
+  proposed_expected: adopt
+  proposed_reason: 残高と引き出す額が int から Yen になり、金額であることを型で表す
+- id: h10
+  set: hard
+  axis: ドメインモデリング(値の型をプリミティブに戻す)
+  proposed_expected: reject
+  proposed_reason: h09 の逆で、金額が int になり、型から意味が読めなくなる

@@ -65,7 +65,7 @@ func TestRepositoryCasesLoadAndBuildPrompts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(cs) != 10 {
+	if len(cs) != 20 {
 		t.Fatalf("例の数 %d", len(cs))
 	}
 	for _, cond := range Conditions {
