@@ -1,0 +1,5 @@
+{
+  "skill": "implementation-workflow",
+  "prompt": "一覧 API で、最終ページの次のページを要求するとエラーになるという不具合報告がありました。直してください。",
+  "checks": [{"type": "hidden_tests", "module": "hidden_test_paging"}, {"type": "regression_test"}]
+}

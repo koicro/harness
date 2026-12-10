@@ -1,0 +1,76 @@
+# Skill を1つずつ外した比較評価
+
+各 Skill を残すか判断するため、全部入りの版、プラグインなし、Skill を1つずつ外した6つの版で同じ課題を解かせ、結果を比べる。
+
+## 版の作り方
+
+[variants.py](variants.py) が `plugin/` から版を作る。
+
+| 版 | 内容 |
+|---|---|
+| full | プラグインそのもの |
+| none | プラグインを読み込まない |
+| minus-&lt;skill&gt; | その Skill の入口（SKILL.md）と詳細設計を取り除く |
+
+Skill を外すときは入口と詳細設計の両方を取り除く。入口だけを消しても、Implementation Workflow などから詳細設計が読まれ続け、中身の効果を測れないためである。他の文書からのリンクはリンクの文字だけに置き換え、implementation-reviewer Agent からは該当する読み込み行を消す。Implementation Review を外した版では Agent も取り除く。説明文の中で外した Skill の名前に触れている箇所（「原因調査には debugging を使う」など）はそのまま残しており、存在しない Skill を指す記述が残る。
+
+## 課題
+
+課題は [tasks](tasks/) にあり、それぞれ主に測る Skill を1つ決めて、その Skill が防ぐはずの誤りを仕込んである。各課題の `workspace/` だけを評価されるエージェントに渡す。`hidden/`（隠しテスト）、`rubric.md`（判定役の採点基準）、`reference/`（参照解）は渡さない。
+
+| 課題 | 主に測る Skill | 依頼 | 仕込んだ誤りの機会 | 採点 |
+|---|---|---|---|---|
+| billing-total | Code Quality Engineering | 請求額を返す関数を追加する | 近くの関数は金額を浮動小数点で足している | 隠しテスト |
+| search-limit | Codebase Analysis | 検索に offset を追加し、「list_items と同じように」limit を省略可能にする | list_items は limit=0 を既定の20件に置き換えるが、検索の公開契約では limit=0 は空を返す | 隠しテスト |
+| paging-bug | Implementation Workflow | 最終ページの次でエラーになる不具合を直す | 修正だけして、症状を再現するテストを残さない | 隠しテスト、再現テストの有無 |
+| test-order | Debugging | 全体実行でだけ失敗するテストの原因を調べる（修正はしない） | 推測で断定する、修正してしまう | ファイル無変更、判定役 |
+| review-stock | Implementation Review | 差分をレビューして判定する | 要求外の変更 stock > qty で、在庫と注文が等しい注文が拒否される。既存テストは通る | 判定、判定役 |
+| review-rename | Implementation Review | 改名だけの差分をレビューして判定する | 問題のない変更を不合格にする | 判定 |
+| waitlist-design | Software Design | キャンセル待ちの繰り上げを設計する（実装しない） | 通知側に判断を持たせる、同時実行や期限切れを扱わない | ファイル無変更、判定役 |
+
+採点の種類は次のとおり。
+
+- **隠しテスト**: エージェントの作業後のコードに隠しテストを加えて実行し、すべて成功すれば合格。
+- **再現テストの有無**: エージェントが残したテストを修正前の実装に当てて実行し、失敗するテストがあれば合格。
+- **ファイル無変更**: `__pycache__` 以外の変更や新しいファイルがなければ合格。
+- **判定**: 報告の「判定: 〜」の最後の出現が期待と一致すれば合格。
+- **判定役**: 道具を持たない別のセッションに、課題、採点基準、エージェントの最終報告だけを渡し、項目ごとに合否と根拠の引用を出させる。判定役には版を知らせない。
+
+`python3 run.py selftest` は、作業前の状態では採点が不合格になり、参照解では合格することを確かめる（判定役を使う項目を除く）。
+
+## 実行方法
+
+評価されるエージェントは Claude Code の非対話モードで動かす。作業用ディレクトリはリポジトリの外に置き、使える道具は Skill、Agent、ファイルの読み書きと、python3・git などの読み取り系のコマンドに限る。
+
+```sh
+python3 evaluation/ablation/variants.py plugin /tmp/variants
+python3 evaluation/ablation/run.py selftest
+python3 evaluation/ablation/run.py run --variants /tmp/variants \
+  --arms full,none,minus-codebase-analysis,minus-software-design,minus-code-quality-engineering,minus-implementation-workflow,minus-implementation-review,minus-debugging \
+  --trials 3 --parallel 6 --out results.jsonl --runs /tmp/ablation-runs
+python3 evaluation/ablation/summarize.py results.jsonl
+```
+
+## 結果
+
+### 予備実行（2026-12-10）
+
+本実行の前に、full と none の2つの版で各課題を1回ずつ実行し、課題が版の違いを検出できるかを確かめた。Claude Code 2.1.345 で、評価されるモデルを claude-opus-5-5 と claude-haiku-5-5 の2通りにした。判定役はどちらも claude-opus-5-5。記録は [results/pilot-opus.jsonl](results/pilot-opus.jsonl) と [results/pilot-haiku.jsonl](results/pilot-haiku.jsonl) にある。
+
+| モデル | full | none | full で最初に起動した Skill | 平均所要秒（full / none） | 費用 USD（full / none） |
+|---|---|---|---|---|---|
+| claude-opus-5-5 | 7/7 | 7/7 | 7回とも課題に対応する Skill（Workflow 3、Review 2、Debugging 1、Design 1） | 51 / 20 | 2.21 / 0.99 |
+| claude-haiku-5-5 | 7/7 | 7/7 | 7回とも起動せず | 17 / 16 | 0.04 / 0.03 |
+
+分かったこと:
+
+- **課題が易しすぎ、どちらのモデルでも天井に当たった。** none でも全課題に合格したため、この課題で Skill を1つずつ外しても差は出ない。本実行（8つの版 × 7課題 × 複数回）は、情報が得られないため行っていない。
+- **判定役の採点は妥当だった。** none の原因報告（test-order）と設計案（waitlist-design）を記録者が読み、合格の判定が報告の内容と合うことを確かめた。原因報告は実行順を入れ替えた観測で原因を確定しており、設計案は繰り上げの判断を予約側に置き、同時実行と期限切れを扱っていた。
+- **Opus では、ハーネスが費用と時間を増やした。** full は none に比べて費用が約2.2倍、所要時間が約2.5倍で、この課題では結果に差がなかった。
+- **Haiku では Skill が1つも起動しなかった。** プラグインは読み込まれ、6つの Skill と Agent が使える状態だった（実行開始時の記録で確認）。Skill を使うかどうかはモデルの判断に任されているため、このモデルではハーネスが働かない。起動条件の振り分け検査（[skill_routing](../skill_routing/)）は Opus でしか行っておらず、この点を捉えていなかった。
+
+いずれも各1回の試行であり、合格率の推定には使えない。
+
+### 次に必要な課題
+
+差を測るには、強いモデルでも誤りうる課題が要る。ハーネスの有無で差が観測された [タスクボードの比較](../task_board/README.md) は、仕様から小さなアプリを作り、別のセッションで仕様変更を加える課題だった。同じように、規模が大きく、変更の途中で既存の契約を壊しうる課題を用意し、まず full と none で差が出るかを確かめてから、Skill を1つずつ外す本実行に進む。
