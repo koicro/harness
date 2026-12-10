@@ -1,6 +1,6 @@
 # 起動条件の振り分け検査の結果
 
-コードブロックの中は [run.sh](run.sh) の出力を加工せずに貼ったもので、外は記録者の注記である。各版は次のように worktree に取り出して実行した。
+コードブロックの中は [run.sh](run.sh) の出力を加工せずに貼ったもので、外は記録者の注記である。記録に使った run.sh は 216ce8b のもので、最終行に終了時の Claude Code の版を出力する変更より前の形式である。各版は次のように worktree に取り出して実行した。
 
 ```sh
 git worktree add /tmp/wt-new 216ce8b && evaluation/skill_routing/run.sh /tmp/wt-new/plugin 2

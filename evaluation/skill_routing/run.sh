@@ -48,5 +48,5 @@ while IFS=$'\t' read -r prompt expected; do
   done
 done < "$cases"
 echo
-echo "model: $model, mismatches: $failures"
+echo "model: $model, mismatches: $failures, Claude Code at end: $(claude --version | cut -d" " -f1)"
 [ "$failures" -eq 0 ]
