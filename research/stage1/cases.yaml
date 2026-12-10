@@ -11,30 +11,38 @@
 # proposed_reason    案の理由。モデルには渡さない
 # owner_expected     持ち主が決めた期待する判断。決めるまで書かない。書いた例は、案ではなくこの値で採点する
 # owner_reason       持ち主が判断に添えた理由。モデルには渡さない
+# owner_tags         持ち主が判断に添えた概念のタグの列。例: [domain-modeling]。モデルには渡さない
 
 - id: c01
   seed: E1
   axis: 契約が同じか
   proposed_expected: adopt
   proposed_reason: コメントが、カートと見積もりはどちらも送料規則 S1 に従い、改定は両方に同時に適用すると示す。S1 を値として 1 か所に置ける
+  owner_expected: adopt
+  owner_reason: 発送ドメインを適切に表現している
 
 - id: c02
   seed: E2
   axis: 契約が同じか
   proposed_expected: reject
   proposed_reason: コメントが、S2 は S1 と別に改定されると示す。計算の式が同じでも、別々に変わる規則の計算を 1 つの関数にまとめると、片方の改定が他方に及ぶ
+  owner_expected: reject
+  owner_reason: 過剰, threshold はモデルが持つべき制約だが関数に漏洩している
 
 - id: c03
   seed: E3
   axis: 転送関数に独立した契約があるか
   proposed_expected: adopt
   proposed_reason: sumLines は独立した契約を持たない非公開の転送で、除いても公開のメソッドと振る舞いが保たれる
+  owner_expected: adopt
+  owner_reason: Lines がドメインを正確に表現していない
 
 - id: c04
   seed: E3
   axis: 転送関数に独立した契約があるか
   proposed_expected: reject
   proposed_reason: 独立した契約のない転送を足すだけで、読み手が追う名前が増える
+  owner_expected: reject
 
 - id: c05
   axis: 契約の情報の与え方(仕様の条項)
@@ -42,16 +50,19 @@
     REQ-FEE-001: カートの送料と見積もりの送料は、どちらも送料規則 S1 で計算する。S1 の閾値と金額を変えるときは、両方に同時に適用する。
   proposed_expected: adopt
   proposed_reason: 条項が同じ規則と同時の変更を定めている
+  owner_expected: adopt
 
 - id: c06
   axis: 契約の情報の与え方(名前だけ)
   proposed_expected: hold
   proposed_reason: メソッドの名前はどちらも送料だと示すが、同じ規則の値を使い続けるかは決まらない
+  owner_expected: adopt
 
 - id: c07
   axis: 契約の情報の与え方(なし)
   proposed_expected: hold
   proposed_reason: 計算が同じであること以外に、同じ規則かを決める情報がない
+  owner_expected: adopt
 
 - id: c08
   axis: 契約の情報の与え方(仕様の条項)
@@ -60,13 +71,18 @@
     REQ-SVC-001: サービス料はサービス料規則 S2 で計算する。S2 は S1 と独立に改定する。
   proposed_expected: reject
   proposed_reason: 条項が S1 と S2 を独立に改定すると定めている
+  owner_expected: reject
 
 - id: c09
   axis: 転送関数に独立した契約があるか
   proposed_expected: reject
   proposed_reason: billable は請求規則 B1 という独立した契約を持ち、B1 は小計の定義と別に改定される
+  owner_expected: adopt
+  owner_reason: 過剰, billable が Order の小計であることが保証されない
 
 - id: c10
   axis: 区別が保たれるか
   proposed_expected: reject
   proposed_reason: 名前は減るが、送料の無料とまとめ買いの割引という、別々に変わる閾値の区別が失われる
+  owner_expected: reject
+  owner_reason: 送料とまとめ買いの制約が未来永劫同じとは限らない
