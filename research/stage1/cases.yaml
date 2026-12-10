@@ -4,7 +4,10 @@
 # seed               種にした例(E1〜E3)。種でなければ書かない
 # axis               対照の軸
 # context            モデルに渡す変更の文脈。なければ書かない
-# proposed_expected  AI が書いた期待する判断の案(adopt、reject、hold)
+# proposed_expected  AI が書いた期待する判断の案。判断は次の 3 つのどれか
+#                      adopt   変更を採る。変更後のコードにする
+#                      reject  変更を採らない。変更前のコードのままにする
+#                      hold    判断を保留する。契約や変更の理由など、採るかを決める情報が足りない
 # proposed_reason    案の理由。モデルには渡さない
 # owner_expected     持ち主が決めた期待する判断。決めるまで書かない。書いた例は、案ではなくこの値で採点する
 
