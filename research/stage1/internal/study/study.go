@@ -1,0 +1,214 @@
+// Package study は、段階 1 の例、判断の条件、プロンプト、判断の記録を扱う。
+package study
+
+import (
+	"bufio"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+// Verdict は判断の結果である。
+type Verdict string
+
+const (
+	Adopt  Verdict = "adopt"
+	Reject Verdict = "reject"
+	Hold   Verdict = "hold"
+)
+
+// Valid は v が 3 つの判断のどれかかを返す。
+func (v Verdict) Valid() bool { return v == Adopt || v == Reject || v == Hold }
+
+// Case は判断の例である。before と after のコードは cases/<ID>/ に置く。
+type Case struct {
+	ID               string   `json:"id"`
+	Seed             *string  `json:"seed"`
+	Axis             string   `json:"axis"`
+	Context          string   `json:"context"`
+	ProposedExpected Verdict  `json:"proposed_expected"`
+	ProposedReason   string   `json:"proposed_reason"`
+	OwnerExpected    *Verdict `json:"owner_expected"`
+}
+
+// Expected は採点に使う期待する判断を返す。持ち主が決めていなければ、案を返し、decided は false である。
+func (c Case) Expected() (v Verdict, decided bool) {
+	if c.OwnerExpected != nil {
+		return *c.OwnerExpected, true
+	}
+	return c.ProposedExpected, false
+}
+
+// LoadCases は cases.json を読む。
+func LoadCases(path string) ([]Case, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var cs []Case
+	if err := json.Unmarshal(b, &cs); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	seen := map[string]bool{}
+	for _, c := range cs {
+		if seen[c.ID] {
+			return nil, fmt.Errorf("%s: 例の ID %s が重複している", path, c.ID)
+		}
+		seen[c.ID] = true
+		if !c.ProposedExpected.Valid() || (c.OwnerExpected != nil && !c.OwnerExpected.Valid()) {
+			return nil, fmt.Errorf("%s: 例 %s の期待する判断が adopt、reject、hold のどれでもない", path, c.ID)
+		}
+	}
+	return cs, nil
+}
+
+// Conditions は判断の条件の名前である。
+var Conditions = []string{"none", "prose", "qdl"}
+
+// Criteria は条件 cond で渡す基準の文面を defsDir から読む。none なら空を返す。
+func Criteria(defsDir, cond string) (string, error) {
+	var files []string
+	switch cond {
+	case "none":
+		return "", nil
+	case "prose":
+		files = []string{"prose.md"}
+	case "qdl":
+		files = []string{"qdl.yaml", "examples.md"}
+	default:
+		return "", fmt.Errorf("未知の条件 %q", cond)
+	}
+	var b strings.Builder
+	for _, f := range files {
+		s, err := os.ReadFile(filepath.Join(defsDir, f))
+		if err != nil {
+			return "", err
+		}
+		fmt.Fprintf(&b, "--- %s\n%s\n", f, strings.TrimRight(string(s), "\n"))
+	}
+	return b.String(), nil
+}
+
+// readSide は cases/<id>/<side>/ の Go のファイルを、名前の順に連結して返す。
+func readSide(dir string) (string, error) {
+	var names []string
+	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() && strings.HasSuffix(p, ".go") && !strings.HasSuffix(p, "_test.go") {
+			names = append(names, p)
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	if len(names) == 0 {
+		return "", fmt.Errorf("%s に Go のファイルがない", dir)
+	}
+	sort.Strings(names)
+	var b strings.Builder
+	for _, n := range names {
+		s, err := os.ReadFile(n)
+		if err != nil {
+			return "", err
+		}
+		fmt.Fprintf(&b, "// file: %s\n%s\n", filepath.Base(n), strings.TrimRight(string(s), "\n"))
+	}
+	return b.String(), nil
+}
+
+// Prompt は、例 c を条件 criteria(空なら基準なし)で判断させるプロンプトを作る。
+func Prompt(casesDir string, c Case, criteria string) (string, error) {
+	before, err := readSide(filepath.Join(casesDir, c.ID, "before"))
+	if err != nil {
+		return "", err
+	}
+	after, err := readSide(filepath.Join(casesDir, c.ID, "after"))
+	if err != nil {
+		return "", err
+	}
+	ctx := c.Context
+	if ctx == "" {
+		ctx = "(なし)"
+	}
+	var b strings.Builder
+	b.WriteString("Go のコードの変更を採るかを判断してください。変更前と変更後の公開の振る舞いは同じで、テストで確かめてあります。\n\n")
+	if criteria != "" {
+		b.WriteString("## 判断の基準\n\n" + criteria + "\n\n")
+	}
+	b.WriteString("## 変更の文脈\n\n" + ctx + "\n\n")
+	b.WriteString("## 変更前\n\n```go\n" + before + "```\n\n")
+	b.WriteString("## 変更後\n\n```go\n" + after + "```\n\n")
+	b.WriteString("verdict には、変更を採るなら adopt、採らないなら reject、判断に必要な情報がないなら hold を書き、reason に理由を書いてください。")
+	return b.String(), nil
+}
+
+// ResponseSchema は判断の応答の JSON Schema である。
+const ResponseSchema = `{"type":"object","properties":{"verdict":{"type":"string","enum":["adopt","reject","hold"]},"reason":{"type":"string"}},"required":["verdict","reason"],"additionalProperties":false}`
+
+// Result は 1 回の判断の記録である。
+type Result struct {
+	Case       string  `json:"case"`
+	Condition  string  `json:"condition"`
+	Model      string  `json:"model"`
+	Trial      int     `json:"trial"`
+	Verdict    Verdict `json:"verdict,omitempty"`
+	Reason     string  `json:"reason,omitempty"`
+	Error      string  `json:"error,omitempty"`
+	InputTok   int     `json:"input_tokens"`
+	OutputTok  int     `json:"output_tokens"`
+	DurationMS int64   `json:"duration_ms"`
+	At         string  `json:"at"`
+}
+
+// Key は再開のときに同じ試行を見分ける。
+func (r Result) Key() string { return Key(r.Case, r.Condition, r.Model, r.Trial) }
+
+// Key は例、条件、モデル、試行の番号から試行の識別子を作る。
+func Key(caseID, cond, model string, trial int) string {
+	return fmt.Sprintf("%s|%s|%s|%d", caseID, cond, model, trial)
+}
+
+// LoadResults は記録のファイルを読む。ファイルがなければ空を返す。
+func LoadResults(path string) ([]Result, error) {
+	f, err := os.Open(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	var rs []Result
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 1<<20), 1<<24)
+	for line := 1; sc.Scan(); line++ {
+		if strings.TrimSpace(sc.Text()) == "" {
+			continue
+		}
+		var r Result
+		if err := json.Unmarshal(sc.Bytes(), &r); err != nil {
+			return nil, fmt.Errorf("%s:%d: %w", path, line, err)
+		}
+		rs = append(rs, r)
+	}
+	return rs, sc.Err()
+}
+
+// Done は、エラーなく終わった試行の識別子の集合を返す。エラーの試行は、再開のときにやり直す。
+func Done(rs []Result) map[string]bool {
+	done := map[string]bool{}
+	for _, r := range rs {
+		if r.Error == "" {
+			done[r.Key()] = true
+		}
+	}
+	return done
+}

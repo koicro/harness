@@ -1,0 +1,54 @@
+# 段階 1 適合性テストと、モデル間の判断の比較
+
+品質の意味の定義を渡したときに、モデルが本人と同じ判断をするか、判断が繰り返しとモデルの間でそろうかを測る。研究の全体は [研究計画](../QUALITY_CONCEPTS_RESEARCH_PLAN.md) にある。
+
+## 置いてあるもの
+
+| パス | 内容 |
+|---|---|
+| [cases.json](cases.json) | 10 の例。対照の軸、モデルに渡す変更の文脈、期待する判断の案と理由、本人が決めた期待する判断 |
+| cases/<ID>/before、after | 変更前と変更後の Go のコード。[equiv_test.go](cases/equiv_test.go) が、公開の振る舞いが同じであることを確かめる。判断は文脈だけで決まる |
+| [definitions](definitions/) | 判断の条件(none、prose、qdl)ごとにモデルに渡す基準 |
+| cmd/judge | 例、条件、モデル、試行ごとに判断を頼み、`results/judgments.jsonl` に追記する |
+| cmd/score | 記録を集計し、一致率、繰り返しの一致、Fleiss の κ、例ごとの判断の分布を Markdown で出す |
+
+## 実行の前に本人が決めること
+
+1. `cases.json` の各例の `proposed_expected`(AI が書いた案)を読み、期待する判断を `owner_expected` に `"adopt"`、`"reject"`、`"hold"` のどれかで書く。案と同じなら同じ値を書く。`owner_expected` が `null` の例は、案を期待する判断として採点し、集計に「(案)」と出る
+2. `definitions/prose.md`、`qdl.yaml`、`examples.md` を確かめる。設計思想草案の記述を写したもので、例は Go に移した
+
+案に迷った例は c06(名前だけが同じ概念を示す)と c07(契約の情報がない)で、どちらも hold を案にした。
+
+## 実行
+
+Go 1.24 以上と、サインイン済みの Claude Code が要る。Claude Code は空の一時ディレクトリで、ツールなし、セッションの保存なしで呼ぶ。
+
+```sh
+cd research/stage1
+go test ./...
+# 最初は 1 試行だけ行い、利用量を確かめる(30 回の判断)
+go run ./cmd/judge -model claude:opus:high -trials 1
+go run ./cmd/score > results/summary.md
+```
+
+effort ごとに比べるときは、`-model` を繰り返す。試行は試行の番号の順に進むので、途中で止まっても、すべての組の試行の数がそろう。
+
+```sh
+go run ./cmd/judge -trials 3 \
+  -model claude:opus:low -model claude:opus:medium -model claude:opus:high \
+  -model claude:opus:xhigh -model claude:opus:max
+```
+
+- 利用量の上限に達したと Claude Code が返したら、その場で止まる。上限が戻ってから同じコマンドを実行すると、エラーなく終わった試行を飛ばして続きから再開する。`-max <回数>` で 1 回の実行の判断の数を制限できる
+- 判断の数は、例の数 × 条件の数 × モデルの数 × 試行の数である。上の 5 つの effort で 3 試行なら 10 × 3 × 5 × 3 = 450 回
+- `go run ./cmd/judge -dry-run -cases c06 -conditions prose` で、モデルに渡すプロンプトを確かめられる
+
+## GPT や Gemini で比べる
+
+`-model cmd:<名前>:<コマンド>` で、任意のコマンドを判断のモデルにできる。コマンドは、標準入力でプロンプトを受け取り、標準出力に `{"verdict": "adopt|reject|hold", "reason": "..."}` を書く。応答の JSON Schema は環境変数 `JUDGE_SCHEMA` で渡す。Codex CLI や Gemini CLI をこの形で包むスクリプトは、まだ書いておらず、動作も確かめていない。
+
+## 既知の限界
+
+- Pro のプランでは `--bare` を使えない(`--bare` は API キーの認証だけを使う)。そのため、利用者の `~/.claude/CLAUDE.md`、設定、プラグインの hook が判断に影響しうる。比べる条件の間では同じなので、条件の差の比較には影響しないが、絶対値は環境に依存する
+- この環境では Claude Code にサインインしておらず、`claude` を呼ぶ部分は、出力の形を単体テストで確かめただけである。実際の呼び出しは、最初の 1 試行で確かめる
+- 例は 10 件で、期待する判断の多くを当てても、定義が実コードで通用するかは分からない。それは段階 1.2 で実コードの例を足して確かめる

@@ -1,0 +1,16 @@
+objectives:
+  minimize: [cognitive_cost, change_cost]
+means:
+  code_reuse:
+    serves: [change_cost]
+    when: same_contract_and_same_change_trigger
+  code_brevity:
+    serves: [cognitive_cost]
+    when: fewer_names_or_indirections_and_preserved_distinctions
+    reject: forwarding_function_only_reduces_lines
+examples:
+  - {ref: E1, reuse: preferred}
+  - {ref: E3, brevity: preferred}
+counterexamples:
+  - {ref: E2, reuse: avoid}
+  - {ref: E3, forwarding_only: reject}
