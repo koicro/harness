@@ -58,6 +58,16 @@ Foundation 等の5領域は分類名、番号は識別用、太字の英語名�
 
 調査手順と判断例は [Codebase Analysis 詳細設計](plugin/references/CODEBASE_ANALYSIS.md) に定める。
 
+**06. Debugging**
+
+期待と異なる振る舞いの原因を、候補を区別する観測によって特定する。
+
+- 含む: 再現条件の固定、原因候補の列挙、候補を区別する観測、版の二分探索、原因と症状の位置の区別
+- 含まない: 変更計画のための契約調査（Codebase Analysis）、修正の実装（Implementation Workflow）
+- 主な出力: Diagnosis Record（再現条件、確定した原因と根拠、棄却した候補、残る仮説、修正後の確認条件）
+
+調査手順と完了条件は [Debugging 詳細設計](plugin/references/DEBUGGING.md) に定める。Implementation Workflow の一工程から独立させたのは、原因調査だけの依頼でも手順を適用するためである。
+
 ### Engineering
 
 **02. Software Design**
@@ -119,6 +129,7 @@ Software Design と Implementation Workflow はこの3つの基本入出力を�
 ```text
 Implementation Workflow が変更全体を進行
   調査       Codebase Analysis で必要な Context を取得
+  原因特定   不具合で原因が未特定なら Debugging で確定
   設計       境界や契約に判断が必要なら Software Design を適用
   実装       Code Quality Engineering を適用
   検証       差分と検査結果を記録
@@ -126,6 +137,7 @@ Implementation Workflow が変更全体を進行
 ```
 
 - 小さな局所変更では Software Design を独立工程として起動せず、判断が必要な場合だけ呼び出す。
+- コード変更を伴う依頼の入口は Implementation Workflow とする。Code Quality Engineering はその実装工程で適用し、単独では実装方法の相談やセルフチェックだけの依頼で起動する。
 - Code Quality Engineering は実装時に適用し、Implementation Review は成果物を別途評価する。
 - Hooks / Tools はフォーマット、静的解析、テストなどを担当する。結果は Review の証拠として使う。
 - Review の指摘を直した場合、変更箇所と関連する回帰リスクを再確認する。
@@ -196,9 +208,9 @@ Implementation Workflow が変更全体を進行
 
 ### Codex 向けアダプター
 
-5つの入口を [plugin/skills](plugin/skills/) に置き、共通ルールと詳細設計を plugin/references に収める。それぞれの説明文に起動条件を記し、本文から共通ルールと担当 Skill の詳細設計を相対パスで参照する。
+6つの入口を [plugin/skills](plugin/skills/) に置き、共通ルールと詳細設計を plugin/references に収める。それぞれの説明文に起動条件を記し、本文から共通ルールと担当 Skill の詳細設計を相対パスで参照する。
 
-例えばプラグインをインストールした Codex で「`$codebase-analysis` を使い、読み取り失敗後に再試行できるかを調べて」と依頼できる。配布単位は `plugin/` とし、5つの Skill、参照文書、Claude Code 向けの Agent をまとめる。リポジトリ用マーケットプレイスは `.agents/plugins/marketplace.json` から `./plugin` を参照する。
+例えばプラグインをインストールした Codex で「`$codebase-analysis` を使い、読み取り失敗後に再試行できるかを調べて」と依頼できる。配布単位は `plugin/` とし、6つの Skill、参照文書、Claude Code 向けの Agent をまとめる。リポジトリ用マーケットプレイスは `.agents/plugins/marketplace.json` から `./plugin` を参照する。
 
 配置場所と呼び出し方の仕様は [OpenAI の Skills ガイド](https://developers.openai.com/codex/skills/) を参照する。
 

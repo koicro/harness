@@ -1,6 +1,6 @@
 ---
 name: implementation-review
-description: 実装差分のレビューまたは修正後の再判定を依頼されたときに使う。
+description: 実装差分のレビューまたは修正後の再判定を依頼されたときに使う。実装中や引き渡し前に実装者が行う品質のセルフチェックには使わず、code-quality-engineering を使う。
 ---
 
 [共通ルール](../../references/COMMON_RULES.md) と [担当 Skill の詳細設計](../../references/IMPLEMENTATION_REVIEW.md) を読み、今回の依頼に適用する。
