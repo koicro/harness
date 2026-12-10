@@ -85,7 +85,9 @@ func TestRepositoryCasesLoadAndBuildPrompts(t *testing.T) {
 			if strings.Contains(p, "判定 adopt") || strings.Contains(p, "判定 reject") || strings.Contains(p, "owner_") {
 				t.Fatalf("%s/%s: 持ち主の判定がプロンプトに入っている", c.ID, cond)
 			}
-			if strings.Contains(p, c.ProposedReason) || (c.OwnerReason != "" && strings.Contains(p, c.OwnerReason)) {
+			// 数文字の理由はコードの断片と偶然一致するので調べない
+			leaks := func(r string) bool { return len([]rune(r)) >= 6 && strings.Contains(p, r) }
+			if leaks(c.ProposedReason) || leaks(c.OwnerReason) {
 				t.Fatalf("%s/%s: 期待する判断の理由がプロンプトに入っている", c.ID, cond)
 			}
 		}
