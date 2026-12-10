@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f3">
+  <title>Keep Tasks</title>
+  <style>
+    :root { color-scheme: light; --ink:#292820; --muted:#77766e; --line:#e7e5dc; --paper:#fff; --bg:#f8f7f3; --accent:#e8b94f; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+    button,input,textarea { font:inherit; }
+    button { color:inherit; cursor:pointer; }
+    .topbar { position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:18px; min-height:72px; padding:12px max(22px,calc((100vw - 1160px)/2)); background:#fff; border-bottom:1px solid var(--line); }
+    .brand { display:flex; align-items:center; gap:10px; min-width:180px; font-size:19px; font-weight:700; white-space:nowrap; }
+    .brand-mark { display:grid; place-items:center; width:35px; height:35px; border-radius:11px; background:var(--accent); font-size:19px; }
+    .search-wrap { flex:1; max-width:600px; position:relative; }
+    .search-wrap span { position:absolute; left:14px; top:9px; color:var(--muted); font-size:19px; }
+    #search { width:100%; border:0; outline:0; border-radius:12px; background:#f1f0eb; padding:12px 16px 12px 44px; }
+    #search:focus { box-shadow:0 0 0 2px #d5c083; }
+    .layout { display:grid; grid-template-columns:210px minmax(0,1fr); gap:42px; width:min(1160px,100%); margin:38px auto; padding:0 22px; }
+    aside { padding-top:4px; }
+    .nav { display:grid; gap:8px; position:sticky; top:96px; }
+    .nav button { border:0; border-radius:0 24px 24px 0; background:transparent; padding:12px 16px; text-align:left; font-weight:600; color:#5d5b53; }
+    .nav button[aria-current="page"] { background:#f3e6bd; color:#302b1e; }
+    .nav-icon { display:inline-block; width:28px; color:#77766e; }
+    main { min-width:0; }
+    .heading { display:flex; align-items:center; justify-content:space-between; margin:0 0 20px; }
+    h1 { margin:0; font-size:23px; font-weight:650; }
+    .count { color:var(--muted); font-size:13px; }
+    .composer { max-width:640px; margin:0 auto 30px; }
+    .new-button { width:100%; min-height:54px; border:1px solid #e4e1d7; border-radius:12px; background:#fff; text-align:left; padding:0 18px; color:#77766e; box-shadow:0 2px 7px #24200b0b; }
+    .new-button:hover { box-shadow:0 3px 12px #24200b18; }
+    .new-button span { float:right; font-size:22px; line-height:1.1; color:#66645c; }
+    .editor { display:none; margin-top:9px; padding:16px; background:#fff; border:1px solid #dedbd1; border-radius:12px; box-shadow:0 4px 18px #24200b12; }
+    .editor.open { display:block; }
+    .editor input,.editor textarea { display:block; width:100%; border:0; outline:0; padding:6px 2px; color:var(--ink); }
+    .editor input { font-weight:650; font-size:17px; }
+    .editor textarea { min-height:76px; resize:vertical; }
+    .editor-actions { display:flex; justify-content:flex-end; align-items:center; gap:10px; margin-top:10px; }
+    .editor-error { margin-right:auto; color:#a33126; font-size:13px; }
+    .subtle-button,.save-button { border:0; border-radius:8px; padding:8px 14px; background:transparent; }
+    .save-button { background:#f3e6bd; font-weight:650; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; }
+    .card { display:flex; flex-direction:column; min-height:150px; padding:15px 15px 10px; background:var(--paper); border:1px solid #e3e1d8; border-radius:10px; box-shadow:0 2px 5px #24200b08; overflow-wrap:anywhere; }
+    .card.pinned { border-color:#d6bd78; }
+    .card-title { margin:0 0 8px; font-size:16px; line-height:1.45; font-weight:650; white-space:pre-wrap; }
+    .card.done .card-title { color:#85837b; text-decoration:line-through; }
+    .card-memo { margin:0; color:#615f57; font-size:14px; white-space:pre-wrap; }
+    .card-footer { display:flex; align-items:center; justify-content:space-between; gap:4px; margin: auto -6px -3px; padding-top:14px; }
+    .card-actions { display:flex; align-items:center; gap:2px; }
+    .icon-button { display:grid; place-items:center; width:34px; height:34px; border:0; border-radius:50%; background:transparent; color:#68675f; font-size:17px; }
+    .icon-button:hover,.icon-button[aria-pressed="true"] { background:#f2f0e9; color:#39362d; }
+    .icon-button[aria-pressed="true"] { color:#9b7620; }
+    .archive-button { border:0; border-radius:7px; background:transparent; padding:7px 8px; color:#77766e; font-size:12px; }
+    .archive-button:hover { background:#f3f1eb; }
+    .empty { padding:56px 15px; text-align:center; color:var(--muted); }
+    .empty strong { display:block; margin-bottom:7px; color:#5e5c54; font-size:16px; }
+    @media (max-width:700px) {
+      .topbar { flex-wrap:wrap; gap:10px; padding:12px 16px; }
+      .brand { min-width:0; font-size:17px; }
+      .search-wrap { order:2; flex-basis:100%; max-width:none; }
+      .layout { grid-template-columns:1fr; gap:20px; margin:20px auto; padding:0 16px; }
+      .nav { position:static; display:flex; gap:5px; }
+      .nav button { border-radius:22px; padding:9px 14px; }
+      .nav-icon { width:22px; }
+      .cards { grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">✓</span><span>Keep Tasks</span></div>
+    <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" data-testid="search" type="search" placeholder="タスクを検索" aria-label="タイトルとメモを検索"></label>
+  </header>
+  <div class="layout">
+    <aside aria-label="表示切替">
+      <nav class="nav">
+        <button type="button" data-testid="active" aria-current="page"><span class="nav-icon" aria-hidden="true">▤</span>通常</button>
+        <button type="button" data-testid="completed-view" aria-current="false"><span class="nav-icon" aria-hidden="true">✓</span>完了</button>
+        <button type="button" data-testid="archive-view"><span class="nav-icon" aria-hidden="true">▣</span>保管</button>
+      </nav>
+    </aside>
+    <main>
+      <div class="heading"><h1 id="view-title">通常</h1><span class="count" id="count"></span></div>
+      <section class="composer" aria-label="タスクの作成">
+        <button class="new-button" type="button" data-testid="new">メモを作成<span aria-hidden="true">＋</span></button>
+        <form class="editor" id="editor" novalidate>
+          <input id="title" data-testid="title" type="text" placeholder="タイトル" aria-label="タイトル" maxlength="200">
+          <textarea id="memo" data-testid="memo" placeholder="メモを入力" aria-label="メモ"></textarea>
+          <div class="editor-actions"><span class="editor-error" id="editor-error" role="alert"></span><button class="subtle-button" type="button" id="cancel">キャンセル</button><button class="save-button" data-testid="save" type="submit">保存</button></div>
+        </form>
+      </section>
+      <section class="cards" id="cards" aria-live="polite"></section>
+    </main>
+  </div>
+  <script>
+    (() => {
+      const STORAGE_KEY = 'keep-tasks-v1';
+      const cardsElement = document.querySelector('#cards');
+      const editor = document.querySelector('#editor');
+      const titleInput = document.querySelector('#title');
+      const memoInput = document.querySelector('#memo');
+      const errorElement = document.querySelector('#editor-error');
+      const searchInput = document.querySelector('#search');
+      let tasks = loadTasks();
+      let view = 'active';
+      let editingId = null;
+
+      function loadTasks() {
+        try {
+          const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+          return Array.isArray(stored) ? stored.filter(task => task && typeof task.id === 'string' && typeof task.title === 'string') : [];
+        } catch { return []; }
+      }
+
+      function persist() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); }
+        catch { errorElement.textContent = '保存できませんでした。ブラウザの保存領域を確認してください。'; }
+      }
+
+      function openEditor(task = null) {
+        editingId = task ? task.id : null;
+        titleInput.value = task ? task.title : '';
+        memoInput.value = task && typeof task.memo === 'string' ? task.memo : '';
+        errorElement.textContent = '';
+        editor.classList.add('open');
+        titleInput.focus();
+      }
+
+      function closeEditor() {
+        editor.classList.remove('open');
+        editingId = null;
+        errorElement.textContent = '';
+      }
+
+      function makeButton(label, testId, symbol, pressed, onClick) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'icon-button';
+        button.dataset.testid = testId;
+        button.setAttribute('aria-label', label);
+        if (pressed !== null) button.setAttribute('aria-pressed', String(pressed));
+        button.textContent = symbol;
+        button.addEventListener('click', onClick);
+        return button;
+      }
+
+      function render() {
+        const archivedView = view === 'archive';
+        const viewLabels = { active: '通常', completed: '完了', archive: '保管' };
+        const viewButtons = { active: 'active', completed: 'completed-view', archive: 'archive-view' };
+        for (const [name, testId] of Object.entries(viewButtons)) {
+          document.querySelector(`[data-testid="${testId}"]`).setAttribute('aria-current', view === name ? 'page' : 'false');
+        }
+        document.querySelector('#view-title').textContent = viewLabels[view];
+        const query = searchInput.value.trim().toLocaleLowerCase('ja');
+        const visibleTasks = tasks
+          .filter(task => archivedView ? Boolean(task.archived) : !task.archived && Boolean(task.done) === (view === 'completed'))
+          .filter(task => !query || `${task.title} ${task.memo || ''}`.toLocaleLowerCase('ja').includes(query))
+          .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || (b.updatedAt || 0) - (a.updatedAt || 0));
+        document.querySelector('#count').textContent = `${visibleTasks.length} 件`;
+        cardsElement.replaceChildren();
+
+        if (!visibleTasks.length) {
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          const strong = document.createElement('strong');
+          strong.textContent = query ? '一致するタスクがありません' : archivedView ? '保管したタスクはありません' : view === 'completed' ? '完了したタスクはありません' : 'タスクはまだありません';
+          const message = document.createElement('span');
+          message.textContent = query ? '別のキーワードで検索してください。' : archivedView ? '通常や完了のタスクから保管できます。' : view === 'completed' ? '完了したタスクがここに表示されます。' : '「メモを作成」から追加できます。';
+          empty.append(strong, message);
+          cardsElement.append(empty);
+          return;
+        }
+
+        for (const task of visibleTasks) {
+          const card = document.createElement('article');
+          card.className = `card${task.done ? ' done' : ''}${task.pinned ? ' pinned' : ''}`;
+          card.dataset.testid = 'card';
+          card.dataset.taskId = task.id;
+          const heading = document.createElement('h2');
+          heading.className = 'card-title';
+          heading.textContent = task.title;
+          card.append(heading);
+          if (task.memo) {
+            const memo = document.createElement('p');
+            memo.className = 'card-memo';
+            memo.textContent = task.memo;
+            card.append(memo);
+          }
+          const footer = document.createElement('div');
+          footer.className = 'card-footer';
+          const actions = document.createElement('div');
+          actions.className = 'card-actions';
+          actions.append(makeButton('編集', 'edit', '✎', null, () => openEditor(task)));
+          actions.append(makeButton('完了', 'done', task.done ? '✓' : '○', Boolean(task.done), () => updateTask(task.id, { done: !task.done })));
+          actions.append(makeButton('ピン留め', 'pin', task.pinned ? '★' : '☆', Boolean(task.pinned), () => updateTask(task.id, { pinned: !task.pinned })));
+          const archiveButton = document.createElement('button');
+          archiveButton.type = 'button';
+          archiveButton.className = 'archive-button';
+          archiveButton.dataset.testid = 'archive';
+          archiveButton.textContent = archivedView ? '復元' : '保管';
+          archiveButton.setAttribute('aria-label', archivedView ? 'タスクを復元' : 'タスクを保管');
+          archiveButton.addEventListener('click', () => updateTask(task.id, { archived: !archivedView }));
+          footer.append(actions, archiveButton);
+          card.append(footer);
+          cardsElement.append(card);
+        }
+      }
+
+      function updateTask(id, changes) {
+        tasks = tasks.map(task => task.id === id ? { ...task, ...changes, updatedAt: Date.now() } : task);
+        persist();
+        render();
+      }
+
+      document.querySelector('[data-testid="new"]').addEventListener('click', () => openEditor());
+      document.querySelector('#cancel').addEventListener('click', closeEditor);
+      document.querySelector('[data-testid="active"]').addEventListener('click', () => { view = 'active'; closeEditor(); render(); });
+      document.querySelector('[data-testid="completed-view"]').addEventListener('click', () => { view = 'completed'; closeEditor(); render(); });
+      document.querySelector('[data-testid="archive-view"]').addEventListener('click', () => { view = 'archive'; closeEditor(); render(); });
+      searchInput.addEventListener('input', render);
+      editor.addEventListener('submit', event => {
+        event.preventDefault();
+        const title = titleInput.value.trim();
+        if (!title) {
+          errorElement.textContent = 'タイトルを入力してください。';
+          titleInput.focus();
+          return;
+        }
+        const now = Date.now();
+        if (editingId) {
+          tasks = tasks.map(task => task.id === editingId ? { ...task, title, memo: memoInput.value.trim(), updatedAt: now } : task);
+        } else {
+          tasks.unshift({ id: (globalThis.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${now}-${Math.random().toString(36).slice(2)}`, title, memo: memoInput.value.trim(), done: false, pinned: false, archived: false, updatedAt: now });
+          view = 'active';
+        }
+        persist();
+        closeEditor();
+        render();
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

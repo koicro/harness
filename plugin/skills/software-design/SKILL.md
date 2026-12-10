@@ -3,6 +3,6 @@ name: software-design
 description: 要求を満たす案によってドメイン状態、責務の境界、公開契約が変わるときに使う。
 ---
 
-[共通ルール](../../../COMMON_RULES.md) と [担当 Skill の詳細設計](../../../SOFTWARE_DESIGN.md) を読み、今回の依頼に適用する。
+[共通ルール](../../references/COMMON_RULES.md) と [担当 Skill の詳細設計](../../references/SOFTWARE_DESIGN.md) を読み、今回の依頼に適用する。
 
 結果が異なる具体的な場面で案を比較し、採用理由・影響先・受け入れ条件を渡す。

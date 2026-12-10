@@ -1,0 +1,17 @@
+{
+  "name": "engineering-harness-local",
+  "plugins": [
+    {
+      "name": "engineering-harness",
+      "source": {
+        "source": "local",
+        "path": "./plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

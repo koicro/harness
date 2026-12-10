@@ -27,7 +27,7 @@
 
 ### 共通ルール
 
-全 Skill が参照する行動原則は [共通ルール](COMMON_RULES.md) に置く。
+全 Skill が参照する行動原則は [共通ルール](plugin/references/COMMON_RULES.md) に置く。
 
 ### 役割と成果物
 
@@ -56,7 +56,7 @@ Foundation 等の5領域は分類名、番号は識別用、太字の英語名�
 - 含まない: 望ましいコード品質基準の定義、実装作業そのもの
 - 主な出力: Context Record、関連ファイル、根拠付きの再利用・回避判断
 
-調査手順と判断例は [Codebase Analysis 詳細設計](CODEBASE_ANALYSIS.md) に定める。
+調査手順と判断例は [Codebase Analysis 詳細設計](plugin/references/CODEBASE_ANALYSIS.md) に定める。
 
 ### Engineering
 
@@ -68,7 +68,7 @@ Foundation 等の5領域は分類名、番号は識別用、太字の英語名�
 - 含まない: リポジトリの事実調査、コードスタイルの細則、最終品質判定
 - 主な出力: 設計判断、代替案と採用理由、影響範囲
 
-設計判断の手順と完了条件は [Software Design 詳細設計](SOFTWARE_DESIGN.md) に定める。
+設計判断の手順と完了条件は [Software Design 詳細設計](plugin/references/SOFTWARE_DESIGN.md) に定める。
 
 ### Quality
 
@@ -80,7 +80,7 @@ Foundation 等の5領域は分類名、番号は識別用、太字の英語名�
 - 含まない: 言語固有の網羅的な書式規則（linter/formatterに委譲）、リポジトリ調査、独立レビュー
 - 主な出力: 実装判断と品質セルフチェック
 
-詳細な判断基準と適用例は [Code Quality Engineering 詳細設計](CODE_QUALITY_ENGINEERING.md) に定める。
+詳細な判断基準と適用例は [Code Quality Engineering 詳細設計](plugin/references/CODE_QUALITY_ENGINEERING.md) に定める。
 
 ### Execution
 
@@ -92,7 +92,7 @@ Foundation 等の5領域は分類名、番号は識別用、太字の英語名�
 - 含まない: 設計・品質標準の再定義、独立した合否判定
 - 主な出力: 変更差分、実施した確認と結果、残課題
 
-変更の進め方と引き継ぎは [Implementation Workflow 詳細設計](IMPLEMENTATION_WORKFLOW.md) に定める。
+変更の進め方と引き継ぎは [Implementation Workflow 詳細設計](plugin/references/IMPLEMENTATION_WORKFLOW.md) に定める。
 
 ### Assurance
 
@@ -104,7 +104,7 @@ Foundation 等の5領域は分類名、番号は識別用、太字の英語名�
 - 含まない: 網羅的な書き直し、機械検査の代替、根拠のない好みの押し付け
 - 主な出力: 重大度順の指摘、合否、未確認事項
 
-判定手順と修正後の再確認は [Implementation Review 詳細設計](IMPLEMENTATION_REVIEW.md) に定める。
+判定手順と修正後の再確認は [Implementation Review 詳細設計](plugin/references/IMPLEMENTATION_REVIEW.md) に定める。
 
 ## 5. 初期実装の優先順位
 
@@ -194,8 +194,8 @@ Implementation Workflow が変更全体を進行
 
 ### Codex 向けアダプター
 
-5つの入口を [.agents/skills](.agents/skills/) に置く。それぞれの説明文に起動条件を記し、本文から共通ルールと担当 Skill の詳細設計を相対パスで参照する。
+5つの入口を [plugin/skills](plugin/skills/) に置き、共通ルールと詳細設計を plugin/references に収める。それぞれの説明文に起動条件を記し、本文から共通ルールと担当 Skill の詳細設計を相対パスで参照する。
 
-例えば Codex で「`$codebase-analysis` を使い、読み取り失敗後に再試行できるかを調べて」と依頼できる。別のリポジトリには、5つの Skill ディレクトリ、ルートの `COMMON_RULES.md`、各入口が指す詳細設計5件の相対配置を保って配布する。本書と `evaluation/` は実行には不要。
+例えばプラグインをインストールした Codex で「`$codebase-analysis` を使い、読み取り失敗後に再試行できるかを調べて」と依頼できる。配布単位は `plugin/` とし、5つの Skill と参照文書をまとめる。リポジトリ用マーケットプレイスは `.agents/plugins/marketplace.json` から `./plugin` を参照する。
 
 配置場所と呼び出し方の仕様は [OpenAI の Skills ガイド](https://developers.openai.com/codex/skills/) を参照する。
