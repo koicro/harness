@@ -168,7 +168,9 @@ def parse_transcript(lines):
             event = json.loads(line)
         except ValueError:
             continue
-        if event.get("type") == "system" and event.get("subtype") == "init":
+        if event.get("type") == "rate_limit_event" and event.get("rate_limit_info", {}).get("status") == "rejected":
+            info["rate_limited"] = True
+        elif event.get("type") == "system" and event.get("subtype") == "init":
             info["model"] = event.get("model")
         elif event.get("type") == "assistant":
             for block in event["message"].get("content", []):
@@ -183,6 +185,9 @@ def parse_transcript(lines):
                         turns=(info.get("turns") or 0) + (event.get("num_turns") or 0),
                         cost_usd=max(info.get("cost_usd") or 0, event.get("total_cost_usd") or 0),
                         duration_s=(info.get("duration_s") or 0) + round((event.get("duration_ms") or 0) / 1000))
+    # 利用上限に達すると、モデルを呼ばない合成の応答で result が成功として返る。作業は途中で止まっている。
+    if "hit your" in (info["report"] or "") and "limit" in (info["report"] or ""):
+        info["rate_limited"] = True
     return info
 
 
@@ -246,6 +251,10 @@ def run_chain(job, args):
                   + f" clippy={metrics['clippy_warnings']} skills={info['skills']} agents={info['agents']}"
                   + f" ${info.get('cost_usd') or 0:.2f} {record['wall_s']}s", flush=True)
         shutil.rmtree(grade_dir, ignore_errors=True)
+        if info.get("rate_limited"):
+            # 途中で止まった作業の版を次の依頼に渡しても、評価にならない。この系列はここで打ち切る。
+            print(f"{arm:28} c{chain} step{step} 利用上限で中断。この系列を打ち切る", flush=True)
+            break
 
 
 def reference_version(task, step, target):
