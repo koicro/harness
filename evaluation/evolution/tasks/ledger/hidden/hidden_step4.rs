@@ -71,7 +71,9 @@ fn new_log_lines_write_amounts_as_decimal_strings() {
         }
         all.push_str(line);
     }
-    for (_, text) in AMOUNTS {
+    // 単価（コマンド）と結果（outcome）は ARCHITECTURE.md の行の形式から必ず書かれる。
+    // 部分取消後の請求額 2444.42 は、イベントに持たせるかどうかが設計次第なので求めない。
+    for (_, text) in AMOUNTS.iter().filter(|(sen, _)| *sen != 244442) {
         assert!(all.contains(&format!("\"{text}\"")), "金額 {text} が10進文字列で書かれていません");
     }
     assert_consistent(&shop, &dir, &["a"]);
