@@ -21,7 +21,6 @@ EXCLUDED_FILENAMES = (
 EXCLUDED_SUFFIXES = {".log", ".md", ".rst"}
 DIFF_OPTIONS = (
     "--patch",
-    "--unified=3",
     "--no-renames",
     "--no-ext-diff",
     "--no-textconv",
@@ -63,7 +62,11 @@ def main():
     parser.add_argument("--target", help="Git target revision (default: working tree)")
     parser.add_argument("--path", action="append", default=[], type=repo_path, help="in-scope source file")
     parser.add_argument("--include", action="append", default=[], type=repo_path, help="additional in-scope file")
+    parser.add_argument("--context", type=int, default=3, help="unchanged lines around each change (default: 3)")
     args = parser.parse_args()
+    if args.context < 0:
+        parser.error("--context must be nonnegative")
+    diff_options = (*DIFF_OPTIONS, f"--unified={args.context}")
 
     additional = set(args.include)
     paths = []
@@ -89,12 +92,12 @@ def main():
 
         patches = []
         for path in paths:
-            patch = git("diff", *DIFF_OPTIONS, *revisions, "--", *pathspecs(path), cwd=root)
+            patch = git("diff", *diff_options, *revisions, "--", *pathspecs(path), cwd=root)
             if os.fsencode(path) in untracked:
                 if patch:
                     parser.error(f"{path!r} has both tracked changes and an untracked copy; use --target")
                 patch = git(
-                    "diff", *DIFF_OPTIONS, "--no-index", "--", os.devnull, path,
+                    "diff", *diff_options, "--no-index", "--", os.devnull, path,
                     cwd=root, allowed_codes=(0, 1),
                 )
             patches.append(patch)
