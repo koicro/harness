@@ -221,3 +221,5 @@ Codex 向けには独立レビュー用の Agent を提供していない。Code
 Skill と参照文書は Codex 向けと共有し、マニフェストを `plugin/.claude-plugin/plugin.json`、マーケットプレイスを `.claude-plugin/marketplace.json` に置く。
 
 独立レビューの実行主体として [implementation-reviewer](plugin/agents/implementation-reviewer.md) を提供する。実装者の会話を引き継がない新しい文脈で起動し、編集用のツールを持たない。検査やテストを実行するため Bash は許可しており、Bash による書き込みは本文の指示でのみ禁じている。プラグインで配布する Agent では `permissionMode` と `hooks` が無視されるため、設定で強制する手段はない。`${CLAUDE_PLUGIN_ROOT}` を使って参照文書を読み、Implementation Review の手順で判定する。呼び出し名は `engineering-harness:implementation-reviewer` になる。作業ツリーの未コミット差分をレビューできるよう、`isolation: worktree` は指定しない。仕様は [Claude Code の Subagents ガイド](https://code.claude.com/docs/en/sub-agents) を参照する。
+
+セッションの開始時に、コード変更の検証の決まり（[verification-rules.md](plugin/hooks/verification-rules.md)）を SessionStart フックで文脈に加える（[hooks.json](plugin/hooks/hooks.json)）。評価（[evaluation/evolution](evaluation/evolution/README.md)）では、モデルは通常の利用で Skill をほとんど起動しなかった一方、Skill の使用を指示した群は自前テストが多く、変異体の検出率が高かった。その群が実際に読んでいたのは Implementation Workflow の検証と差分確認の手順、共通ルールの完了報告だけだったため、その部分を常に届く短い決まりにした。フックは Skill の起動を強制せず、起動するかどうかはモデルの判断に残す。
