@@ -170,9 +170,12 @@ def parse_transcript(lines):
                 elif block.get("type") == "tool_use" and block.get("name") == "Agent":
                     info["agents"].append(block["input"].get("subagent_type", "?"))
         elif event.get("type") == "result":
+            # 背景で動く Agent（Reviewer など）を待つと、result が区切りごとに複数出る。
+            # 費用はセッションの累計なので最大値、時間とターン数は区切りごとなので合計を取る。
             info.update(report=event.get("result"), subtype=event.get("subtype"),
-                        turns=event.get("num_turns"), cost_usd=event.get("total_cost_usd"),
-                        duration_s=round((event.get("duration_ms") or 0) / 1000))
+                        turns=(info.get("turns") or 0) + (event.get("num_turns") or 0),
+                        cost_usd=max(info.get("cost_usd") or 0, event.get("total_cost_usd") or 0),
+                        duration_s=(info.get("duration_s") or 0) + round((event.get("duration_ms") or 0) / 1000))
     return info
 
 
