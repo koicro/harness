@@ -8,7 +8,7 @@
 
 Skill を外すときは、他の文書からその詳細設計へのリンクを、リンクの文字だけに
 置き換える。リンク先がない状態でエージェントが読み込みに失敗すると、
-Skill の有無とは別の差が生じるためである。implementation-reviewer Agent は、
+Skill の有無とは別の差が生じるためである。implementation-reviewer Agent（0.5.0 で廃止）は、
 読み込む文書が外れたらその行を消し、Implementation Review を外した版では
 Agent ごと取り除く。説明文の中で外した Skill の名前に触れている箇所はそのまま残す。
 """
@@ -33,7 +33,7 @@ def remove_skill(root: Path, skill: str) -> None:
     shutil.rmtree(root / "skills" / skill)
     (root / "references" / reference).unlink()
     if skill == "implementation-review":
-        (root / REVIEWER_AGENT).unlink()
+        (root / REVIEWER_AGENT).unlink(missing_ok=True)
     link = re.compile(r"\[([^\]]+)\]\((?:[./]*references/|)" + re.escape(reference) + r"\)")
     agent_line = re.compile(r"^.*\$\{CLAUDE_PLUGIN_ROOT\}/references/" + re.escape(reference) + r".*\n", re.M)
     for document in root.rglob("*.md"):
