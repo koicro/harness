@@ -1,0 +1,13 @@
+[package]
+name = "shop"
+version = "0.1.0"
+edition = "2024"
+
+# 参照実装。採点の検証（selftest）にだけ使い、評価されるエージェントには渡さない。
+# 既定は変更依頼 4 までを実装した版。level5、level6 で変更依頼 5、6 までの版になる。
+[features]
+level5 = []
+level6 = ["level5"]
+
+[dependencies]
+serde_json = "1"
