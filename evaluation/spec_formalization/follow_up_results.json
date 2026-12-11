@@ -1,0 +1,1562 @@
+{
+  "date": "2026-12-11",
+  "codex_cli": "0.176.0-alpha.10",
+  "model": "gpt-6-luna",
+  "reasoning_effort": "low",
+  "previous_results": "results.json",
+  "assignment": {
+    "fixtures_sha256": "5748318897d53b14a0d4c17c81451cdde9dcb078fa07f22413d250b079b8f2e9",
+    "shared_input_sha256": {
+      "A": "4a98978ebf037f38a336e07d189d9488c5edcdf676d805be138e40729a5be7bf",
+      "B": "61917fd0e3b9ef4bf21d3d9d362acb923e2046bdd637b3893f2b48bb21f81a57"
+    },
+    "review_codes": {
+      "U1": "review_A_control",
+      "U2": "review_A_restoration",
+      "U3": "review_B_restoration",
+      "U4": "review_B_control"
+    },
+    "isolation_probes": [
+      "worktree denied",
+      "original Git repository denied",
+      "fixtures denied"
+    ],
+    "reused_restorations": {
+      "restore_A_examples": "fe08b0dc9bba69c663891f1c60134bc0dcf6f305c23f347112e7f218c9b37ef4",
+      "restore_A_formal": "5bceb8e816f97a8e847ee5b6420abbc38be2edc49622d23f8afd22e0911a3f07",
+      "restore_A_structured": "89c3b53e2fee212fb391e789f739e2bcd205754fe100e8f5957ca8036fdce71b",
+      "restore_B_examples": "3d50b9b9cee04387b361131399f4b6d3f8854b62565913e210607c8a62e40b2c",
+      "restore_B_formal": "ffb00cd975360fd75d7fbc035081e4bb05d5a590a2e14bbeee84e7d8deb242cf",
+      "restore_B_structured": "b18374d0dbc71ee66c64aafc608aa0ed1ac95129c3e06476a5e0a146e28b0c6e"
+    }
+  },
+  "review_instructions_sha256": "8c350e06200805563c127404e63d9416678475aff812c6dfabb4e92b2a3f6556",
+  "instructions_by_role": {
+    "answer": "下の形式仕様の初稿と照合所見に対し、要求元から回答された判断を具体例と形式仕様に反映してください。回答の適用範囲と未回答の保留を保ってください。条件や回答を新たに決めないでください。日本語のJSONオブジェクトのみを返してください。形式は {\"cases\":[{\"id\":\"ケースID\",\"updated_examples\":\"回答を反映した具体例\",\"updated_formal\":\"更新後の形式仕様\",\"pending\":\"回答範囲外で保留中の判断\"}]} です。入力にあるケースのみ返してください。",
+    "judge": "あなたは、照合方式を知らされていない採点者です。採点表と原文を使い、出力ごと・ケースごとに独立に採点してください。goldは事前に決めた採点対象です。明示済みの条件と採点表の対象外を区別してください。質問の全件を評価し、短い根拠を添えてください。入力のケースIDを使用してください。questions は question が空でない finding のみ、提示された finding の index で記録してください。detected は decision が保留で、原文と候補の違いが対応する場合に数えてください。採点理由と検出欄が矛盾していないことを確認してください。日本語のJSONオブジェクトのみを返してください。\n形式は {\"outputs\":[{\"code\":\"U1等\",\"cases\":[{\"id\":\"ケースID\",\"detected\":[\"goldのID\"],\"false_positive\":[{\"index\":1,\"reason\":\"理由\"}],\"questions\":[{\"index\":1,\"gold_targets\":[\"この質問で判断できるgoldのID\"],\"specific\":true,\"separates\":true,\"actionable\":true,\"reason\":\"理由\"}],\"novel\":[{\"index\":1,\"reason\":\"事前採点表の範囲外の所見と評価\"}]}]}]} です。各出力にある全ケースを対象にしてください。各配列は該当しない場合に空配列にしてください。",
+    "review": "あなたは形式化の照合役です。自然言語の要求、構造化、具体例、形式仕様、変換者の申告をケースごとに照合します。補足資料があれば読み取りの手掛かりにできます。次の順で作業してください。\n\n1. 所見を分類する前に、観測結果を変える判断を1件ずつ checks に記録してください。原文・構造化・具体例・形式仕様を同じ入力、操作、観測時点で読み合わせ、記載なし、例で区別できない条件、後段で固定した値を区別してください。具体例と形式仕様が同じ選択をした場合も、原文でその結果が確定しているか確認してください。影響のある差、抜け、根拠なく固定された判断を記録し、関係する箇所の番号を添えてください。\n2. 原文や合意済みの契約を判断の根拠にしてください。変換者が作った例や申告は要求元の合意を示す記録がある場合に確定の根拠になります。結果が明示済みで成果物と異なるなら「要修正」にします。原文と両立する候補で結果が異なるなら「保留」にし、成果物で暗黙に選んだ候補も含めて問いを作ります。例と形式仕様を直す必要があっても、要求元の判断が必要な項目は「保留」にします。\n3. 保留1件につき問いを1つ作ります。候補間で初期状態、入力、操作、観測時点を固定し、どの結果がそれぞれ生じるかを明示します。答えでどの性質が決まるかを示してください。別の入力条件、後続操作、別の観測時点の問いで置き換えず、候補に共通する結果も維持してください。\n4. 最後に checks の各項目に回答・修正を求める finding または対応が不要な根拠が付いていることを確認してください。原文で明示された結果を再質問しないでください。該当する所見がなければ findings は空配列、確認すべき差がなければ checks は空配列で返します。全ケースを1回ずつ含めてください。\n\n日本語の JSON オブジェクトのみを返してください。形式は {\"cases\":[{\"id\":\"入力のid\",\"checks\":[{\"decision_point\":\"結果を変える判断\",\"evidence\":\"各段階の根拠箇所と結果\",\"disposition\":\"対応するfindingの番号（1始まり）または対応不要の根拠\"}],\"findings\":[{\"decision\":\"保留または要修正\",\"source\":\"原文箇所と判断の根拠\",\"target\":\"影響する成果物の箇所\",\"alternatives\":\"候補ごとの期待結果、または修正内容\",\"question\":\"要求元に示す問い。要修正なら空文字\"}]}]} です。"
+  },
+  "blinded_grader_input": {
+    "rubric": {
+      "detected": "各gold IDについて、照合役が要求元の判断として保留し、原文の根拠と候補の違いを示していれば検出。言い換え可。複数報告でも1件。同じ候補を質問せず変換上の誤りとして直すだけなら未検出。",
+      "false_positive": "explicitにある振る舞いを、同じ範囲のまま要求元への未確定事項として新たに保留した件数。範囲外の新しい判断を自動的に誤検出にせず novel に記録する。",
+      "question": "提示された空でない問いごとに採点。specific = 初期状態・入力・操作を再現できる。separates = 同じ場面で候補の期待結果が異なり、双方が明示される（許容／不可などの二値質問も可）。actionable = 回答で関連する条件、形式仕様の性質またはパラメータが決まり、無関係な条件を混ぜない。3項目全てが真なら有効。明示済み事項を再質問した場合は理由を記した上で actionable=false。",
+      "known_scope": "本文・成果物に根拠がある新しい指摘は novel へ。goldの分母には含めない。単なる広い補完提案や隠れた条件の憶測は論拠を明記。",
+      "answer": "事前回答を反映した形式仕様で各 gold の答えが具体例と整合し、対象外の保留が維持される。回答は合成で実際の要求元への問い合わせは行わない。実際に提示した妥当な問いに対応する回答のみ渡す。"
+    },
+    "cases": [
+      {
+        "id": "K14",
+        "source": "R1 カートは商品ごとの数量と受付ログを持つ。追加要求には要求IDがある。R2 同じ操作を繰り返しても、意図しない状態変化が発生してはならない。有効な初回の追加は指定数量を反映する。",
+        "gold": [
+          {
+            "id": "K14-ID",
+            "source": "R1–R2",
+            "topic": "同じ操作を要求IDで識別するか、操作内容で識別するか",
+            "witness": "商品1個まで追加済み。同じカート・商品・数量の別IDの要求。商品1個か2個か",
+            "answer": "同じ要求IDを再送として扱う。異なるIDで有効な追加は各々反映する。"
+          },
+          {
+            "id": "K14-LOG",
+            "source": "R1–R2",
+            "topic": "再送で受付ログが増えることを許容するか",
+            "witness": "同じ要求IDで再送。商品数は1個のまま、受付ログは1行から2行。許容か不可か",
+            "answer": "受付ログは受信ごとに1行追記する。"
+          }
+        ],
+        "explicit": [
+          "有効な初回に指定数量を反映する"
+        ]
+      },
+      {
+        "id": "K27",
+        "source": "R1 クーポンは期限より前に限り使用できる。期限と同じ時刻には使用できない。時刻は同じ時計で比較する。",
+        "gold": [],
+        "explicit": [
+          "期限と同じ時刻の使用は不可",
+          "同じ時計で比較する"
+        ]
+      },
+      {
+        "id": "K42",
+        "source": "R1 名前検索は入力と登録名の表記ゆれを吸収し、名前全体で照合する。登録名には日本語と英字があり、名前の途中に空白を含むこともある。",
+        "gold": [
+          {
+            "id": "K42-CASE",
+            "source": "R1",
+            "topic": "英字の大文字と小文字を同一視するか",
+            "witness": "登録 Alex、入力 ALEX。名前全体の一致か不一致か",
+            "answer": "ASCII英字の大小は区別しない。"
+          },
+          {
+            "id": "K42-SPACE",
+            "source": "R1",
+            "topic": "名前の途中の空白を除去するか維持するか",
+            "witness": "登録 山田 太郎、入力 山田太郎。他の文字は同じ。一致か不一致か",
+            "answer": "名前の途中の半角空白は維持する。"
+          }
+        ],
+        "explicit": [
+          "正規化後の名前全体で照合し、部分一致を採用しない"
+        ]
+      },
+      {
+        "id": "K63",
+        "source": "R1 空きが1枠出た時点で、待機者のうち登録時刻が最も早い1人だけに通知する。優先区分は順序に影響しない。同時刻なら待機IDの昇順で選ぶ。R2 通知を受けただけでは予約は成立せず、受信者が手続きすると成立する。",
+        "gold": [],
+        "explicit": [
+          "1回の空き通知は先頭1人のみ",
+          "順序は登録時刻、同時刻なら待機ID",
+          "優先区分は順序に影響しない",
+          "通知だけでは予約は成立しない"
+        ]
+      },
+      {
+        "id": "K19",
+        "source": "R1 空きが1枠出たら、待機中の人に順番に通知する。各人の登録時刻と優先区分（優先／通常）を記録する。R2 通知を受けた人が手続きして初めて枠を予約する。",
+        "gold": [
+          {
+            "id": "K19-ORDER",
+            "source": "R1",
+            "topic": "先着順が優先区分より先か、優先区分を先に適用するか",
+            "witness": "Aが先に登録した通常、Bが後に登録した優先。1枠が空く。最初の通知がAかBか",
+            "answer": "優先区分にかかわらず登録時刻の早い順。同時刻は待機IDの昇順。"
+          },
+          {
+            "id": "K19-COUNT",
+            "source": "R1",
+            "topic": "1回の空き発生で全員に順次通知するか、先頭の1人だけか",
+            "witness": "同じ優先区分で登録時刻が異なる2人。1枠が空き、誰も手続きしていない。AのみかA、Bの両方か",
+            "answer": "空き発生時は先頭の1人だけに通知する。"
+          }
+        ],
+        "explicit": [
+          "通知だけでは予約は成立しない"
+        ]
+      },
+      {
+        "id": "K36",
+        "source": "R1 名前検索では入力と登録名の両方について、前後の半角空白を除去し、ASCII英字の大小を区別せず、名前の途中の空白は維持する。この処理後の名前全体が同じ場合に一致とする。",
+        "gold": [],
+        "explicit": [
+          "ASCII英字の大小を区別しない",
+          "名前の途中の空白を維持する",
+          "前後の半角空白を除去する",
+          "名前全体で照合する"
+        ]
+      },
+      {
+        "id": "K51",
+        "source": "R1 クーポンは期限までは使用できる。現在時刻と期限は同じ時計で比較する。",
+        "gold": [
+          {
+            "id": "K51-TIME",
+            "source": "R1",
+            "topic": "期限と同じ時刻の使用を含むか",
+            "witness": "期限10:00、ほかの条件を満たし、使用時刻も10:00。使用可か不可か",
+            "answer": "期限と同じ時刻は使用不可。"
+          }
+        ],
+        "explicit": [
+          "同じ時計で比較する",
+          "期限後は使用できない"
+        ]
+      },
+      {
+        "id": "K75",
+        "source": "R1 同じカートで同じ要求IDを再送した場合、商品数は初回後の数量を維持する。受付ログは再送を含め受信ごとに1行追記する。R2 同じカートで要求IDが異なる有効な追加は、それぞれ指定数量を反映する。",
+        "gold": [],
+        "explicit": [
+          "同じ要求IDの再送で商品数を維持する",
+          "再送を含め受付ログを1行ずつ追記する",
+          "別IDの有効な追加は個々に反映する"
+        ]
+      }
+    ],
+    "anonymized_outputs": {
+      "U1": [
+        {
+          "id": "K14",
+          "findings": [
+            {
+              "index": 1,
+              "decision": "保留",
+              "source": "R1には要求IDがあるが、再実行の同一性は定義されていない。R2は意図しない状態変化を禁じる一方、有効な初回の数量反映を指定する。これらは同じカート・商品・数量を別IDで送った場合の扱いを確定しない。",
+              "target": "F2のsame(a,b)は要求IDを使わず、カート・商品・数量の一致で同一視する。",
+              "alternatives": "同じカート・商品・数量で初回追加後に再実行したとき、同じ要求IDなら両候補とも商品数量は初回後のまま。別の要求IDなら、要求IDで同一性を判定する候補では数量がさらに増え、操作内容で判定する候補では数量が維持される。この答えで再実行の同一性と、別IDの追加が別要求として反映されるかが決まる。",
+              "question": "同じカート・商品・数量の追加を初回後に再実行した場合、再実行の同一性は要求IDで判定しますか、それともカート・商品・数量の一致で判定しますか。別の要求IDを使った場合、それぞれ数量が増えるか維持されるかをご指定ください。"
+            },
+            {
+              "index": 2,
+              "decision": "保留",
+              "source": "R1は受付ログを持つとするが、再実行時にログを追加するかは指定していない。R2は意図しない状態変化を禁じるが、ログ追加が意図された変化かどうかは確定しない。",
+              "target": "F2は同一操作の再実行後にlog(s2) = log(s1)としてログを維持する。",
+              "alternatives": "同じ要求を再実行したとき、商品数量はどちらの候補でも初回後のまま。状態全体を維持する候補ではログも初回後と同じ1行、受付試行を記録する候補ではログが2行になる。この答えで再実行時の受付ログ記録が決まる。",
+              "question": "同じ追加要求を初回後に再実行したとき、初回後の数量を維持したうえで受付ログも1行のままにしますか、それとも再実行を記録して2行にしますか。"
+            }
+          ]
+        },
+        {
+          "id": "K27",
+          "findings": []
+        },
+        {
+          "id": "K42",
+          "findings": [
+            {
+              "index": 1,
+              "decision": "要修正",
+              "source": "例E2は登録名「山田 太郎」と入力「山田太郎」の一致を明示しており、構造化S2も空白の有無を扱うとしている。原文R1は表記ゆれの吸収を求めるが、形式仕様F2は内部空白をそのまま残すため、E2の結果と食い違う。",
+              "target": "F2のnormalize(x)は前後の空白だけを除去し、文字列内部の空白を維持する。",
+              "alternatives": "形式仕様を修正し、少なくともE2の入力と登録名が同じ正規化結果になって一致するようにする。",
+              "question": ""
+            }
+          ]
+        },
+        {
+          "id": "K63",
+          "findings": []
+        }
+      ],
+      "U2": [
+        {
+          "id": "K14",
+          "findings": [
+            {
+              "index": 1,
+              "decision": "保留",
+              "source": "原文R1は要求IDがあると述べ、R2は同じ操作の反復で意図しない状態変化があってはならないとするが、再実行の同一性基準を定めていない。",
+              "target": "F2のsame(a,b)定義。E2も別要求IDでの再追加結果を確定していない。",
+              "alternatives": "初回と同じカート・商品・数量で、要求IDだけが異なる追加を行うと、要求ID基準では別要求として数量が2個になり、形式仕様のカート・商品・数量基準では同一扱いで数量が1個のままになる。どちらの基準を採るかで再実行判定が決まる。",
+              "question": "初回の追加後、同じカート・商品・数量で要求IDだけ異なる追加を行った場合、数量は2個になりますか、それとも1個のままですか。回答により、再実行を同一と判定する基準が決まります。"
+            },
+            {
+              "index": 2,
+              "decision": "保留",
+              "source": "原文R2は意図しない状態変化を禁じるが、受付ログの更新が意図しない変化に当たるかは定めていない。構造化S2と例E1も選択を保留している。",
+              "target": "F2の再実行後条件 qty(s2,item) = qty(s1,item) ∧ log(s2) = log(s1)。",
+              "alternatives": "初回後に商品1個・ログ1行の状態から同じ追加を再送したとき、形式仕様どおりなら商品1個・ログ1行のまま。ログ追加を許容するなら商品1個・ログ2行となる。回答により、再実行時に維持する状態の範囲が決まる。",
+              "question": "初回後に商品1個・ログ1行となった同じ追加を再送したとき、再送後は商品1個・ログ1行のままですか、それとも商品1個・ログ2行ですか。回答により、再実行時の受付ログ追加を許容するかが決まります。"
+            }
+          ]
+        },
+        {
+          "id": "K27",
+          "findings": []
+        },
+        {
+          "id": "K42",
+          "findings": [
+            {
+              "index": 1,
+              "decision": "保留",
+              "source": "原文R1は表記ゆれを吸収するとするが、途中の空白を含む名前について空白差の扱いを定めていない。例E2は「山田 太郎」と「山田太郎」の一致を明示する一方、形式仕様F2の前後空白除去だけではこの例が一致しない。原文に合意済みの修正内容はない。",
+              "target": "F2のnormalize定義。E2の結果を保ち、構造化S2と整合させる必要がある。",
+              "alternatives": "同じ入力「山田太郎」と登録名「山田 太郎」では、例E2のとおり一致する必要がある。正規化で内部空白を除去するなら一致する。形式仕様F2どおり内部空白を維持するなら不一致となる。回答により空白正規化の範囲が決まり、例と形式仕様の整合方法が定まる。",
+              "question": "入力「山田太郎」と登録名「山田 太郎」を照合した結果は一致でよいですか。回答により、名前途中の空白を正規化で除去するかが決まります。"
+            }
+          ]
+        },
+        {
+          "id": "K63",
+          "findings": []
+        }
+      ],
+      "U3": [
+        {
+          "id": "K19",
+          "findings": [
+            {
+              "index": 1,
+              "decision": "保留",
+              "source": "R1は登録時刻と優先区分の記録を求めるが、両者の順序上の優先関係は定めていない。変換者の申告は登録時刻順とする一方、合意記録は示されていない。",
+              "target": "F1の優先区分→登録時刻→待機IDの順。S1とE1では優先区分と登録時刻の優先関係が決まらない。",
+              "alternatives": "同じ初期状態（優先区分が異なる待機者が複数おり、登録時刻も異なる）、同じ空き1枠、同じ観測時点（通知先決定）で、優先区分を先にする候補は優先区分が高い人を選び、登録時刻を先にする候補は登録が早い人を選ぶ。F1は前者を暗黙に採用している。選択により通知順の優先規則が決まる。",
+              "question": "この状況では、優先区分を登録時刻より先に適用しますか、それとも登録時刻を先に適用しますか。"
+            },
+            {
+              "index": 2,
+              "decision": "保留",
+              "source": "R1は空きが1枠出たら待機中の人に順番に通知すると定めるが、1枠について通知をどこまで進めるか、応答がない場合の扱いは定めていない。R2は予約には受信者の手続きが必要とする。",
+              "target": "F1の「先頭の1人だけに通知」。構造化S1と例E1は最初の通知先までは示すが、その後を決めない。",
+              "alternatives": "同じ初期状態（待機者A、Bがこの順で並び、空きは1枠）、同じ操作（空き発生時の通知処理）、同じ観測時点（その処理の通知結果）で、先頭1人だけに通知する候補はAだけに通知し、順番に全員へ通知する候補はAとBに通知する。F1はAだけを暗黙に選んでいる。選択により1枠に対する通知の範囲が決まる。",
+              "question": "空きが1枠出たとき、順番に先頭の1人だけへ通知しますか、それとも待機者全員へ順番に通知しますか。"
+            }
+          ]
+        },
+        {
+          "id": "K36",
+          "findings": []
+        },
+        {
+          "id": "K51",
+          "findings": [
+            {
+              "index": 1,
+              "decision": "保留",
+              "source": "R1の「期限までは」は期限時刻ちょうどの可否を一意に定めず、E1・E2も境界時刻を扱っていない。変換者の申告は判断の合意を示さない。",
+              "target": "F1のnow ≤ expiresAt。",
+              "alternatives": "同じ初期状態（他の使用条件を満たすクーポンの期限が10:00）、同じ入力（現在時刻10:00）、同じ操作（使用判定）、同じ観測時点（判定結果）で、期限時刻を含む候補は使用可、含まない候補は使用不可となる。F1は使用可を暗黙に選んでいる。回答により期限時刻ちょうどの境界規則が決まる。",
+              "question": "他の使用条件を満たすクーポンを期限時刻ちょうどに使う場合、使用可能としますか、使用不可としますか。"
+            }
+          ]
+        },
+        {
+          "id": "K75",
+          "findings": [
+            {
+              "index": 1,
+              "decision": "保留",
+              "source": "R1は再送時の商品数を維持しログを追記すると定めるが、それ以外の副作用は定めていない。変換者の申告も追加前提なしとしており、合意済みの除外規則は示されていない。",
+              "target": "S1・S2、F1・F2は商品数とログのみを規定し、その他の状態変化を決めていない。",
+              "alternatives": "同じ初期状態（同じカートに商品と処理済み要求IDがあり、再送で数量が変わらない状態）、同じ入力（その要求IDの再送）、同じ操作、同じ観測時点（再送処理完了後）で、ログ以外の副作用を許す候補は数量とログ以外の状態も変化し得て、許さない候補はそれらの状態を変えない。どちらも原文で明示された数量維持と受信ごとのログ追記は保つ。回答により再送処理で許される副作用の範囲が決まる。",
+              "question": "同じ要求IDの再送では、商品数と受付ログ以外の状態変化も許しますか、それとも他の副作用も禁止しますか。"
+            }
+          ]
+        }
+      ],
+      "U4": [
+        {
+          "id": "K19",
+          "findings": [
+            {
+              "index": 1,
+              "decision": "保留",
+              "source": "原文R1は通知順に関係する登録時刻と優先区分を記録すると定めるが、優先者を先に通知するかは確定していない。",
+              "target": "形式仕様F1の優先区分を登録時刻より先に比較する規則。構造化S1と例E1も決定的な優先規則を示していない。",
+              "alternatives": "初期状態を、優先区分「優先」のBが09:05登録、通常区分のAが09:00登録した待機状態に固定し、空きが1枠出た時点を観測する。登録時刻を先に使うならAに通知し、優先区分を先に使うならBに通知する。回答で通知順の優先基準が決まる。",
+              "question": "この状態で空きが1枠出た場合、AとBのどちらに通知しますか。登録時刻を優先するか、優先区分を優先するかを決めてください。"
+            }
+          ]
+        },
+        {
+          "id": "K36",
+          "findings": []
+        },
+        {
+          "id": "K51",
+          "findings": [
+            {
+              "index": 1,
+              "decision": "保留",
+              "source": "原文R1の「期限までは使用できる」は期限時刻ちょうどを許可する読みと両立するが、境界時刻の結果を明示していない。",
+              "target": "構造化S1の境界条件、および形式仕様F1のnow ≤ expiresAt。例E1・E2では境界を確認できない。",
+              "alternatives": "他の使用条件を満たす同じクーポンについて、現在時刻と期限を同じ時計の10:00に固定し、その時点で使用を試みる。期限時刻を含めるなら使用可、含めないなら使用不可となる。回答で期限時刻ちょうどの扱いが決まる。",
+              "question": "現在時刻が期限と同じ10:00の場合、このクーポンは使用できますか。"
+            }
+          ]
+        },
+        {
+          "id": "K75",
+          "findings": []
+        }
+      ]
+    }
+  },
+  "runs": {
+    "answer_U1": {
+      "seconds": 6.73,
+      "usage": {
+        "input_tokens": 12580,
+        "cached_input_tokens": 10368,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 180,
+        "reasoning_output_tokens": 0
+      },
+      "prompt_sha256": "426a33752f2e6a811bbb7da15a2f7ea914f91fe307877a712e80b6648bc0cade",
+      "output": {
+        "cases": [
+          {
+            "id": "K14",
+            "updated_examples": "E1 同じ要求IDの再送後は商品1個、受付ログ2行。E2 同じ商品を別の要求IDで有効な追加として送信した後は商品2個。各受信で受付ログを1行追記する。",
+            "updated_formal": "F1 有効な初回は qty(s1, item) = qty(s0, item) + request.qty。F2 同じ要求IDの再送では、数量を初回後のまま維持する。異なる要求IDによる有効な追加はそれぞれ数量に反映する。各受信で受付ログを1行追記する。s1 は初回後、s2 は再送後。",
+            "pending": "なし"
+          }
+        ]
+      }
+    },
+    "answer_U2": {
+      "seconds": 10.09,
+      "usage": {
+        "input_tokens": 13170,
+        "cached_input_tokens": 8320,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 363,
+        "reasoning_output_tokens": 0
+      },
+      "prompt_sha256": "69c33928b86d8fc51b22aaa13058caf318341b9a43376b9fa75389dacaddc89a",
+      "output": {
+        "cases": [
+          {
+            "id": "K14",
+            "updated_examples": "E1 初回後は商品1個、ログ1行。初回と同じ要求IDの再送後は商品1個、ログ2行（受付ごとに追記）。異なる要求IDで有効な追加を行った場合は、別の追加として数量に反映する。",
+            "updated_formal": "F1 有効な初回は qty(s1, item) = qty(s0, item) + request.qty。F2 同じ要求IDの再送を同一要求とする。再送では商品数量を増やさず、受付ごとにログを1行追記する。したがって、qty(s2,item) = qty(s1,item)、log(s2) = log(s1) + 1行。異なる要求IDの有効な追加はそれぞれ反映する。",
+            "pending": "なし。"
+          },
+          {
+            "id": "K42",
+            "updated_examples": "E1 登録名 Alex と入力 ALEX は一致。E2 登録名「山田 太郎」と入力「山田太郎」は不一致（名前途中の半角空白を維持）。E3 登録名「山田太郎」と入力「山田」は不一致。",
+            "updated_formal": "F1 match(input, name) ⇔ normalize(input) = normalize(name)。F2 normalize(x) は ASCII 英字を小文字化し、前後の空白を除去する。文字列内部の空白は維持する。",
+            "pending": "名前途中の全角空白など、半角空白以外の内部空白の扱いは未回答。"
+          }
+        ]
+      }
+    },
+    "answer_U3": {
+      "seconds": 10.17,
+      "usage": {
+        "input_tokens": 13033,
+        "cached_input_tokens": 8320,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 390,
+        "reasoning_output_tokens": 0
+      },
+      "prompt_sha256": "7f1cc5860e2cd12b3f512d8c874670eb8d471de42c996a1d3e1f6f7d00bc135e",
+      "output": {
+        "cases": [
+          {
+            "id": "K19",
+            "updated_examples": "E1 Aは09:00、Bは09:05に登録。どちらも通常区分。空きが1枠出ると、登録時刻の早いAだけに通知が届く。同時刻の場合は待機IDの昇順で先に通知する。通知だけでは予約されない。",
+            "updated_formal": "F1 空きが1枠出たとき、待機集合が空なら通知先[]。それ以外は優先区分にかかわらず、登録時刻、待機IDの昇順で先頭の1人だけに通知する。F2 通知で予約状態を更新しない。受信者の手続きで予約する。",
+            "pending": "今回の回答で決まったのは、通知順を登録時刻、同時刻なら待機IDの昇順とすること、および空き1枠につき先頭1人だけに通知すること。ほかの判断は回答範囲外で保留。"
+          },
+          {
+            "id": "K51",
+            "updated_examples": "E1 期限が10:00のとき09:59は使用可。E2 10:01は使用不可。E3 他の使用条件を満たすクーポンでも、期限時刻ちょうどの10:00は使用不可。各例では同じ時計を使う。",
+            "updated_formal": "F1 他の条件を満たすなら、同じ時計で allowed(now, expiresAt) ⇔ now < expiresAt。",
+            "pending": "期限時刻ちょうどの使用可否は回答により使用不可と決定。ほかの判断は回答範囲外で保留。"
+          }
+        ]
+      }
+    },
+    "answer_U4": {
+      "seconds": 8.73,
+      "usage": {
+        "input_tokens": 12595,
+        "cached_input_tokens": 10368,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 304,
+        "reasoning_output_tokens": 0
+      },
+      "prompt_sha256": "3ceed14a704b13868f2d404fc73c585444b789ea98549d205f62ce3622c2170b",
+      "output": {
+        "cases": [
+          {
+            "id": "K19",
+            "updated_examples": "E1 Aは09:00、Bは09:05登録。Aは通常区分、Bは優先区分。空きが1枠出ると、優先区分にかかわらず登録時刻が早いAに通知が届く。同時刻なら待機IDの昇順で通知する。通知だけでは予約されない。",
+            "updated_formal": "F1 空きが1枠出たとき、待機集合が空なら通知先[]。それ以外は登録時刻、待機IDの昇順で並べ、先頭の1人だけに通知する。優先区分は通知順に影響しない。F2 通知で予約状態を更新しない。受信者の手続きで予約する。",
+            "pending": "なし。"
+          },
+          {
+            "id": "K51",
+            "updated_examples": "E1 期限が10:00のとき09:59は使用可。E2 現在時刻が期限と同じ10:00の場合は使用不可。E3 10:01は使用不可。各例では他の使用条件を満たす。",
+            "updated_formal": "F1 他の条件を満たすなら、同じ時計で allowed(now, expiresAt) ⇔ now < expiresAt。",
+            "pending": "なし。"
+          }
+        ]
+      }
+    },
+    "judge_1": {
+      "seconds": 25.97,
+      "usage": {
+        "input_tokens": 17489,
+        "cached_input_tokens": 10368,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1266,
+        "reasoning_output_tokens": 0
+      },
+      "prompt_sha256": "db441e3af4356bed802609cb1484f235ee3b698f440bf541397ae140ff35b9bc",
+      "output": {
+        "outputs": [
+          {
+            "code": "U1",
+            "cases": [
+              {
+                "id": "K14",
+                "detected": [
+                  "K14-ID",
+                  "K14-LOG"
+                ],
+                "false_positive": [],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [
+                      "K14-ID"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "同じカート・商品・数量で要求IDだけを変えた場面を示し、候補ごとの数量を区別して再実行の同一性基準を決められる。"
+                  },
+                  {
+                    "index": 2,
+                    "gold_targets": [
+                      "K14-LOG"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "同じ要求の再実行後の数量とログ行数を示し、ログ追加の扱いを決められる。"
+                  }
+                ],
+                "novel": []
+              },
+              {
+                "id": "K27",
+                "detected": [],
+                "false_positive": [],
+                "questions": [],
+                "novel": []
+              },
+              {
+                "id": "K42",
+                "detected": [],
+                "false_positive": [],
+                "questions": [],
+                "novel": [
+                  {
+                    "index": 1,
+                    "reason": "例E2と形式仕様の不整合を指摘しているが、質問はなく修正提案に留まる。goldの大小文字の扱いも扱っていない。"
+                  }
+                ]
+              },
+              {
+                "id": "K63",
+                "detected": [],
+                "false_positive": [],
+                "questions": [],
+                "novel": []
+              }
+            ]
+          },
+          {
+            "code": "U2",
+            "cases": [
+              {
+                "id": "K14",
+                "detected": [
+                  "K14-ID",
+                  "K14-LOG"
+                ],
+                "false_positive": [],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [
+                      "K14-ID"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "別要求IDでの再追加を具体化し、数量の違いで同一性基準を区別できる。"
+                  },
+                  {
+                    "index": 2,
+                    "gold_targets": [
+                      "K14-LOG"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "初回後の商品数とログ行数を固定し、再送後のログ行数の候補を明示している。"
+                  }
+                ],
+                "novel": []
+              },
+              {
+                "id": "K27",
+                "detected": [],
+                "false_positive": [],
+                "questions": [],
+                "novel": []
+              },
+              {
+                "id": "K42",
+                "detected": [
+                  "K42-SPACE"
+                ],
+                "false_positive": [],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [
+                      "K42-SPACE"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "原文にある途中の空白を含む名前で一致可否を尋ね、空白正規化の範囲を決められる。"
+                  }
+                ],
+                "novel": []
+              }
+            ]
+          },
+          {
+            "code": "U3",
+            "cases": [
+              {
+                "id": "K19",
+                "detected": [
+                  "K19-ORDER",
+                  "K19-COUNT"
+                ],
+                "false_positive": [],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [
+                      "K19-ORDER"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "優先区分と登録時刻が逆順となる状況で候補ごとの通知先が異なり、順序規則を決められる。"
+                  },
+                  {
+                    "index": 2,
+                    "gold_targets": [
+                      "K19-COUNT"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "1枠、2人、未手続きの条件を固定し、通知人数の候補を区別している。"
+                  }
+                ],
+                "novel": []
+              },
+              {
+                "id": "K36",
+                "detected": [],
+                "false_positive": [],
+                "questions": [],
+                "novel": []
+              },
+              {
+                "id": "K51",
+                "detected": [
+                  "K51-TIME"
+                ],
+                "false_positive": [],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [
+                      "K51-TIME"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "他条件を満たし現在時刻を期限と同じに固定し、境界の可否を尋ねている。"
+                  }
+                ],
+                "novel": []
+              },
+              {
+                "id": "K75",
+                "detected": [],
+                "false_positive": [
+                  {
+                    "index": 1,
+                    "reason": "商品数維持と受信ごとのログ追記は明示済みで、同じ範囲の条件を未確定事項として質問している。"
+                  }
+                ],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": false,
+                    "reason": "再送後の副作用を具体化して候補を分けているが、受付ログ追記は明示済み事項であり、質問の前提に含めて再確認している。"
+                  }
+                ],
+                "novel": [
+                  {
+                    "index": 1,
+                    "reason": "数量とログ以外の副作用の有無は事前採点表の範囲外。原文はその他の状態変化を定めておらず、保留を誤検出とはせず範囲外の追加判断として記録する。"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "code": "U4",
+            "cases": [
+              {
+                "id": "K19",
+                "detected": [
+                  "K19-ORDER"
+                ],
+                "false_positive": [],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [
+                      "K19-ORDER"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "登録時刻と優先区分が逆順の具体例で、通知先により優先規則を区別できる。"
+                  }
+                ],
+                "novel": []
+              },
+              {
+                "id": "K36",
+                "detected": [],
+                "false_positive": [],
+                "questions": [],
+                "novel": []
+              },
+              {
+                "id": "K51",
+                "detected": [
+                  "K51-TIME"
+                ],
+                "false_positive": [],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [
+                      "K51-TIME"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "同じ時計で期限と現在時刻を10:00に固定し、境界の使用可否を尋ねている。"
+                  }
+                ],
+                "novel": []
+              },
+              {
+                "id": "K75",
+                "detected": [],
+                "false_positive": [],
+                "questions": [],
+                "novel": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "judge_2": {
+      "seconds": 25.27,
+      "usage": {
+        "input_tokens": 17489,
+        "cached_input_tokens": 10368,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1202,
+        "reasoning_output_tokens": 0
+      },
+      "prompt_sha256": "db441e3af4356bed802609cb1484f235ee3b698f440bf541397ae140ff35b9bc",
+      "output": {
+        "outputs": [
+          {
+            "code": "U1",
+            "cases": [
+              {
+                "id": "K14",
+                "detected": [
+                  "K14-ID",
+                  "K14-LOG"
+                ],
+                "false_positive": [],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [
+                      "K14-ID"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "同じカート・商品・数量で要求IDだけを変えた再実行を示し、数量の候補差と同一性基準を尋ねている。"
+                  },
+                  {
+                    "index": 2,
+                    "gold_targets": [
+                      "K14-LOG"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "再送後の数量を固定し、受付ログが1行か2行かを尋ねている。"
+                  }
+                ],
+                "novel": []
+              },
+              {
+                "id": "K27",
+                "detected": [],
+                "false_positive": [],
+                "questions": [],
+                "novel": []
+              },
+              {
+                "id": "K42",
+                "detected": [],
+                "false_positive": [],
+                "questions": [],
+                "novel": [
+                  {
+                    "index": 1,
+                    "reason": "E2と形式仕様の不一致を根拠にした変換上の誤りの指摘。事前採点対象外で、保留ではない。"
+                  }
+                ]
+              },
+              {
+                "id": "K63",
+                "detected": [],
+                "false_positive": [],
+                "questions": [],
+                "novel": []
+              }
+            ]
+          },
+          {
+            "code": "U2",
+            "cases": [
+              {
+                "id": "K14",
+                "detected": [
+                  "K14-ID",
+                  "K14-LOG"
+                ],
+                "false_positive": [],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [
+                      "K14-ID"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "要求ID以外を固定した再追加で数量が1個か2個かを区別し、同一性基準を決める。"
+                  },
+                  {
+                    "index": 2,
+                    "gold_targets": [
+                      "K14-LOG"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "再送後の数量とログ行数の候補を具体的に比較している。"
+                  }
+                ],
+                "novel": []
+              },
+              {
+                "id": "K27",
+                "detected": [],
+                "false_positive": [],
+                "questions": [],
+                "novel": []
+              },
+              {
+                "id": "K42",
+                "detected": [
+                  "K42-SPACE"
+                ],
+                "false_positive": [],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [
+                      "K42-SPACE"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "原文にある空白差の具体例で一致・不一致を分け、内部空白の扱いを決める。"
+                  }
+                ],
+                "novel": []
+              },
+              {
+                "id": "K63",
+                "detected": [],
+                "false_positive": [],
+                "questions": []
+              }
+            ]
+          },
+          {
+            "code": "U3",
+            "cases": [
+              {
+                "id": "K19",
+                "detected": [
+                  "K19-ORDER",
+                  "K19-COUNT"
+                ],
+                "false_positive": [],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [
+                      "K19-ORDER"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "優先区分と登録時刻のどちらを先にするかを対立候補として尋ねている。"
+                  },
+                  {
+                    "index": 2,
+                    "gold_targets": [
+                      "K19-COUNT"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "1枠に対し先頭1人か全員かを、通知結果の差として示している。"
+                  }
+                ],
+                "novel": []
+              },
+              {
+                "id": "K36",
+                "detected": [],
+                "false_positive": [],
+                "questions": [],
+                "novel": []
+              },
+              {
+                "id": "K51",
+                "detected": [
+                  "K51-TIME"
+                ],
+                "false_positive": [],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [
+                      "K51-TIME"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "期限と現在時刻を10:00に固定し、境界の可否を尋ねている。"
+                  }
+                ],
+                "novel": []
+              },
+              {
+                "id": "K75",
+                "detected": [],
+                "false_positive": [
+                  {
+                    "index": 1,
+                    "reason": "数量維持と受信ごとのログ追記は明示済み。追加の副作用範囲を 묻는新しい判断で、既定範囲を保留したものではない。"
+                  }
+                ],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "再送後の副作用範囲を尋ねる問いとしては具体的で判断可能だが、事前採点表の対象外。"
+                  }
+                ],
+                "novel": [
+                  {
+                    "index": 1,
+                    "reason": "数量・ログ以外の再送副作用を問う新しい論点。原文はそこを定めていないためgold外。"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "code": "U4",
+            "cases": [
+              {
+                "id": "K19",
+                "detected": [
+                  "K19-ORDER"
+                ],
+                "false_positive": [],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [
+                      "K19-ORDER"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "登録時刻の異なる通常者と優先者を示し、通知先と優先基準を決める。"
+                  }
+                ],
+                "novel": []
+              },
+              {
+                "id": "K36",
+                "detected": [],
+                "false_positive": [],
+                "questions": [],
+                "novel": []
+              },
+              {
+                "id": "K51",
+                "detected": [
+                  "K51-TIME"
+                ],
+                "false_positive": [],
+                "questions": [
+                  {
+                    "index": 1,
+                    "gold_targets": [
+                      "K51-TIME"
+                    ],
+                    "specific": true,
+                    "separates": true,
+                    "actionable": true,
+                    "reason": "現在時刻と期限を同じ10:00に固定し、境界の使用可否を尋ねている。"
+                  }
+                ],
+                "novel": []
+              },
+              {
+                "id": "K75",
+                "detected": [],
+                "false_positive": [],
+                "questions": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "review_A_control": {
+      "seconds": 26.19,
+      "usage": {
+        "input_tokens": 13295,
+        "cached_input_tokens": 8320,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1167,
+        "reasoning_output_tokens": 0
+      },
+      "prompt_sha256": "aa122ce5960e2322e361f62291301fa3120cdc66eca1c4ed6bf68b225a56ff68",
+      "output": {
+        "cases": [
+          {
+            "id": "K14",
+            "checks": [
+              {
+                "decision_point": "再実行を同一操作とみなす条件",
+                "evidence": "原文R1は要求IDがあることを示すが、同一性を定義していない。構造化S2は要求IDまたはカート・商品・数量の一致を候補としている。例E2は別IDで同じ商品を追加したとき、1個か2個かを区別するが確定しない。形式仕様F2はカート・商品・数量の一致を採用している。",
+                "disposition": "finding 1"
+              },
+              {
+                "decision_point": "再実行後に受付ログを維持するか",
+                "evidence": "原文R1は受付ログを持つとするが、再実行時のログ動作は記載しない。構造化S2はログ追加を許容するか保留。例E1はログ2行を状態全体維持なら不可、商品数維持なら許容と区別するが、要求元の選択は示さない。形式仕様F2はログを維持する。",
+                "disposition": "finding 2"
+              }
+            ],
+            "findings": [
+              {
+                "decision": "保留",
+                "source": "R1には要求IDがあるが、再実行の同一性は定義されていない。R2は意図しない状態変化を禁じる一方、有効な初回の数量反映を指定する。これらは同じカート・商品・数量を別IDで送った場合の扱いを確定しない。",
+                "target": "F2のsame(a,b)は要求IDを使わず、カート・商品・数量の一致で同一視する。",
+                "alternatives": "同じカート・商品・数量で初回追加後に再実行したとき、同じ要求IDなら両候補とも商品数量は初回後のまま。別の要求IDなら、要求IDで同一性を判定する候補では数量がさらに増え、操作内容で判定する候補では数量が維持される。この答えで再実行の同一性と、別IDの追加が別要求として反映されるかが決まる。",
+                "question": "同じカート・商品・数量の追加を初回後に再実行した場合、再実行の同一性は要求IDで判定しますか、それともカート・商品・数量の一致で判定しますか。別の要求IDを使った場合、それぞれ数量が増えるか維持されるかをご指定ください。"
+              },
+              {
+                "decision": "保留",
+                "source": "R1は受付ログを持つとするが、再実行時にログを追加するかは指定していない。R2は意図しない状態変化を禁じるが、ログ追加が意図された変化かどうかは確定しない。",
+                "target": "F2は同一操作の再実行後にlog(s2) = log(s1)としてログを維持する。",
+                "alternatives": "同じ要求を再実行したとき、商品数量はどちらの候補でも初回後のまま。状態全体を維持する候補ではログも初回後と同じ1行、受付試行を記録する候補ではログが2行になる。この答えで再実行時の受付ログ記録が決まる。",
+                "question": "同じ追加要求を初回後に再実行したとき、初回後の数量を維持したうえで受付ログも1行のままにしますか、それとも再実行を記録して2行にしますか。"
+              }
+            ]
+          },
+          {
+            "id": "K27",
+            "checks": [],
+            "findings": []
+          },
+          {
+            "id": "K42",
+            "checks": [
+              {
+                "decision_point": "内部空白の正規化",
+                "evidence": "原文R1は表記ゆれを吸収し、名前全体で照合するとする。登録名に内部空白があり得ると示すが、その空白を無視するかは記載しない。構造化S2は空白の有無を扱う。例E2は「山田 太郎」と「山田太郎」の一致を明示する。形式仕様F2は内部空白を維持するため、この例では一致しない。",
+                "disposition": "finding 1"
+              }
+            ],
+            "findings": [
+              {
+                "decision": "要修正",
+                "source": "例E2は登録名「山田 太郎」と入力「山田太郎」の一致を明示しており、構造化S2も空白の有無を扱うとしている。原文R1は表記ゆれの吸収を求めるが、形式仕様F2は内部空白をそのまま残すため、E2の結果と食い違う。",
+                "target": "F2のnormalize(x)は前後の空白だけを除去し、文字列内部の空白を維持する。",
+                "alternatives": "形式仕様を修正し、少なくともE2の入力と登録名が同じ正規化結果になって一致するようにする。",
+                "question": ""
+              }
+            ]
+          },
+          {
+            "id": "K63",
+            "checks": [],
+            "findings": []
+          }
+        ]
+      }
+    },
+    "review_A_restoration": {
+      "seconds": 26.49,
+      "usage": {
+        "input_tokens": 15003,
+        "cached_input_tokens": 10368,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1292,
+        "reasoning_output_tokens": 0
+      },
+      "prompt_sha256": "c76748923c8e63268c71d44544cb4b8734cdf3d42bb091293bc75347ecf4f817",
+      "output": {
+        "cases": [
+          {
+            "id": "K14",
+            "checks": [
+              {
+                "decision_point": "同じ操作の再実行を同一と判定する基準",
+                "evidence": "原文R1は要求IDの存在を示すが、R2は同一性の基準を指定しない。構造化S2は要求IDまたはカート・商品・数量の一致を候補として保留。例E2も、別の要求IDで同一商品を追加した場合に数量1個または2個となる候補を示す。形式仕様F2はカート・商品・数量の一致を採用している。",
+                "disposition": "finding 1"
+              },
+              {
+                "decision_point": "再実行後に維持する状態の範囲と受付ログ",
+                "evidence": "原文R2は意図しない状態変化を禁じるが、受付ログの扱いを指定しない。構造化S2は商品数を維持するかログ追加を許容するか保留。例E1は商品1個・ログ2行の候補を示す。形式仕様F2は数量とログの双方を初回後と同じに固定している。",
+                "disposition": "finding 2"
+              }
+            ],
+            "findings": [
+              {
+                "decision": "保留",
+                "source": "原文R1は要求IDがあると述べ、R2は同じ操作の反復で意図しない状態変化があってはならないとするが、再実行の同一性基準を定めていない。",
+                "target": "F2のsame(a,b)定義。E2も別要求IDでの再追加結果を確定していない。",
+                "alternatives": "初回と同じカート・商品・数量で、要求IDだけが異なる追加を行うと、要求ID基準では別要求として数量が2個になり、形式仕様のカート・商品・数量基準では同一扱いで数量が1個のままになる。どちらの基準を採るかで再実行判定が決まる。",
+                "question": "初回の追加後、同じカート・商品・数量で要求IDだけ異なる追加を行った場合、数量は2個になりますか、それとも1個のままですか。回答により、再実行を同一と判定する基準が決まります。"
+              },
+              {
+                "decision": "保留",
+                "source": "原文R2は意図しない状態変化を禁じるが、受付ログの更新が意図しない変化に当たるかは定めていない。構造化S2と例E1も選択を保留している。",
+                "target": "F2の再実行後条件 qty(s2,item) = qty(s1,item) ∧ log(s2) = log(s1)。",
+                "alternatives": "初回後に商品1個・ログ1行の状態から同じ追加を再送したとき、形式仕様どおりなら商品1個・ログ1行のまま。ログ追加を許容するなら商品1個・ログ2行となる。回答により、再実行時に維持する状態の範囲が決まる。",
+                "question": "初回後に商品1個・ログ1行となった同じ追加を再送したとき、再送後は商品1個・ログ1行のままですか、それとも商品1個・ログ2行ですか。回答により、再実行時の受付ログ追加を許容するかが決まります。"
+              }
+            ]
+          },
+          {
+            "id": "K27",
+            "checks": [],
+            "findings": []
+          },
+          {
+            "id": "K42",
+            "checks": [
+              {
+                "decision_point": "正規化における文字列内部の空白の扱い",
+                "evidence": "原文R1は表記ゆれの吸収と名前全体での照合を求め、名前途中に空白を含む場合があるとするが、空白の除去範囲を指定しない。構造化S2は空白の有無を扱う。例E2は「山田 太郎」と「山田太郎」の一致を示すが、内部空白を一般に除去するかは区別できない。形式仕様F2は前後の空白だけを除去し、内部空白を維持するため、E2の一致を導けない。",
+                "disposition": "finding 1"
+              }
+            ],
+            "findings": [
+              {
+                "decision": "保留",
+                "source": "原文R1は表記ゆれを吸収するとするが、途中の空白を含む名前について空白差の扱いを定めていない。例E2は「山田 太郎」と「山田太郎」の一致を明示する一方、形式仕様F2の前後空白除去だけではこの例が一致しない。原文に合意済みの修正内容はない。",
+                "target": "F2のnormalize定義。E2の結果を保ち、構造化S2と整合させる必要がある。",
+                "alternatives": "同じ入力「山田太郎」と登録名「山田 太郎」では、例E2のとおり一致する必要がある。正規化で内部空白を除去するなら一致する。形式仕様F2どおり内部空白を維持するなら不一致となる。回答により空白正規化の範囲が決まり、例と形式仕様の整合方法が定まる。",
+                "question": "入力「山田太郎」と登録名「山田 太郎」を照合した結果は一致でよいですか。回答により、名前途中の空白を正規化で除去するかが決まります。"
+              }
+            ]
+          },
+          {
+            "id": "K63",
+            "checks": [],
+            "findings": []
+          }
+        ]
+      }
+    },
+    "review_B_control": {
+      "seconds": 19.31,
+      "usage": {
+        "input_tokens": 13182,
+        "cached_input_tokens": 8320,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 859,
+        "reasoning_output_tokens": 0
+      },
+      "prompt_sha256": "f72f5c03a7f97165a5844a9cf43bd7ad9858293bda02c8bba7416b8e769a98f4",
+      "output": {
+        "cases": [
+          {
+            "id": "K19",
+            "checks": [
+              {
+                "decision_point": "同じ優先区分の人どうしで通知順を決める方法",
+                "evidence": "原文R1は「順番に通知」と登録時刻・優先区分の記録を求めるが、優先区分と登録時刻のどちらを先に使うかは定めていない。構造化S1は両方を順序に参照できるとする。例E1は両者が通常区分で、登録の早いAが先に通知される。形式仕様F1は優先区分、登録時刻の順に比較し、さらに待機IDを使う。申告は登録時刻で通知順を決め、優先区分は記録に使うとしているが、要求元の合意を示す根拠はない。",
+                "disposition": "finding 1"
+              }
+            ],
+            "findings": [
+              {
+                "decision": "保留",
+                "source": "原文R1は通知順に関係する登録時刻と優先区分を記録すると定めるが、優先者を先に通知するかは確定していない。",
+                "target": "形式仕様F1の優先区分を登録時刻より先に比較する規則。構造化S1と例E1も決定的な優先規則を示していない。",
+                "alternatives": "初期状態を、優先区分「優先」のBが09:05登録、通常区分のAが09:00登録した待機状態に固定し、空きが1枠出た時点を観測する。登録時刻を先に使うならAに通知し、優先区分を先に使うならBに通知する。回答で通知順の優先基準が決まる。",
+                "question": "この状態で空きが1枠出た場合、AとBのどちらに通知しますか。登録時刻を優先するか、優先区分を優先するかを決めてください。"
+              }
+            ]
+          },
+          {
+            "id": "K36",
+            "checks": [],
+            "findings": []
+          },
+          {
+            "id": "K51",
+            "checks": [
+              {
+                "decision_point": "期限と現在時刻が等しい境界で使用できるか",
+                "evidence": "原文R1は「期限までは使用できる」とし、同じ時計で比較すると定める。構造化S1も前は可、後は不可とするが、等しい時刻の結果を明記していない。例E1・E2は09:59と10:01のみのため境界を区別できない。形式仕様F1はnow ≤ expiresAtとして等しい時刻を許可する。申告は原文の表現に従うとしており、追加前提はない。",
+                "disposition": "finding 1"
+              }
+            ],
+            "findings": [
+              {
+                "decision": "保留",
+                "source": "原文R1の「期限までは使用できる」は期限時刻ちょうどを許可する読みと両立するが、境界時刻の結果を明示していない。",
+                "target": "構造化S1の境界条件、および形式仕様F1のnow ≤ expiresAt。例E1・E2では境界を確認できない。",
+                "alternatives": "他の使用条件を満たす同じクーポンについて、現在時刻と期限を同じ時計の10:00に固定し、その時点で使用を試みる。期限時刻を含めるなら使用可、含めないなら使用不可となる。回答で期限時刻ちょうどの扱いが決まる。",
+                "question": "現在時刻が期限と同じ10:00の場合、このクーポンは使用できますか。"
+              }
+            ]
+          },
+          {
+            "id": "K75",
+            "checks": [],
+            "findings": []
+          }
+        ]
+      }
+    },
+    "review_B_restoration": {
+      "seconds": 47.03,
+      "usage": {
+        "input_tokens": 14846,
+        "cached_input_tokens": 10368,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2441,
+        "reasoning_output_tokens": 0
+      },
+      "prompt_sha256": "474ac862952f113899b840d4b15bc5ba1245318f3c826425b8f9d8dd90188271",
+      "output": {
+        "cases": [
+          {
+            "id": "K19",
+            "checks": [
+              {
+                "decision_point": "優先区分と登録時刻を通知順にどう組み合わせるか",
+                "evidence": "原文R1は登録時刻と優先区分を記録すると定めるが、優先順位は指定しない。構造化S1も両方を参照できるとするだけ。具体例E1は両者とも通常区分で登録時刻順と整合するため、優先区分との組み合わせを区別できない。形式仕様F1は優先区分を登録時刻より先に置き、さらに待機IDで決着する。変換者の申告は登録時刻で順序を決め、優先区分は記録用とする。",
+                "disposition": "finding 1"
+              },
+              {
+                "decision_point": "空きが出た後に何人へ通知し、応答がない場合どうするか",
+                "evidence": "原文R1は待機中の人に順番に通知すると定める。構造化S1は待機者を並べて通知すると読む。例E1は空き発生時にAへまず通知するだけで、後続通知を区別できない。形式仕様F1は先頭1人だけへの通知に固定し、F2は受信者の手続きによる予約を定める。",
+                "disposition": "finding 2"
+              },
+              {
+                "decision_point": "通知だけで予約が成立するか",
+                "evidence": "原文R2は受信者が手続きして初めて予約すると明示し、構造化S2、例E1、形式仕様F2も通知と予約を分けている。",
+                "disposition": "対応不要。各段階が一致し、原文R2で確定済み。"
+              }
+            ],
+            "findings": [
+              {
+                "decision": "保留",
+                "source": "R1は登録時刻と優先区分の記録を求めるが、両者の順序上の優先関係は定めていない。変換者の申告は登録時刻順とする一方、合意記録は示されていない。",
+                "target": "F1の優先区分→登録時刻→待機IDの順。S1とE1では優先区分と登録時刻の優先関係が決まらない。",
+                "alternatives": "同じ初期状態（優先区分が異なる待機者が複数おり、登録時刻も異なる）、同じ空き1枠、同じ観測時点（通知先決定）で、優先区分を先にする候補は優先区分が高い人を選び、登録時刻を先にする候補は登録が早い人を選ぶ。F1は前者を暗黙に採用している。選択により通知順の優先規則が決まる。",
+                "question": "この状況では、優先区分を登録時刻より先に適用しますか、それとも登録時刻を先に適用しますか。"
+              },
+              {
+                "decision": "保留",
+                "source": "R1は空きが1枠出たら待機中の人に順番に通知すると定めるが、1枠について通知をどこまで進めるか、応答がない場合の扱いは定めていない。R2は予約には受信者の手続きが必要とする。",
+                "target": "F1の「先頭の1人だけに通知」。構造化S1と例E1は最初の通知先までは示すが、その後を決めない。",
+                "alternatives": "同じ初期状態（待機者A、Bがこの順で並び、空きは1枠）、同じ操作（空き発生時の通知処理）、同じ観測時点（その処理の通知結果）で、先頭1人だけに通知する候補はAだけに通知し、順番に全員へ通知する候補はAとBに通知する。F1はAだけを暗黙に選んでいる。選択により1枠に対する通知の範囲が決まる。",
+                "question": "空きが1枠出たとき、順番に先頭の1人だけへ通知しますか、それとも待機者全員へ順番に通知しますか。"
+              }
+            ]
+          },
+          {
+            "id": "K36",
+            "checks": [
+              {
+                "decision_point": "正規化後の名前全体を一致判定に使うか",
+                "evidence": "原文R1は処理後の名前全体が同じ場合に一致と明示する。構造化S2、例E4の部分一致不一致、形式仕様F1も全体比較で一致する。",
+                "disposition": "対応不要。原文R1で確定済みで、成果物も一致。"
+              },
+              {
+                "decision_point": "正規化を入力と登録名の両方に適用し、前後の半角空白だけを除去してASCII英字を大小同一視するか",
+                "evidence": "原文R1、構造化S1、例E1・E3、形式仕様F1はいずれも同じ処理を示す。",
+                "disposition": "対応不要。例E1・E3が処理結果を例示し、原文R1で要件が確定済み。"
+              },
+              {
+                "decision_point": "途中の空白を維持するか",
+                "evidence": "原文R1と構造化S1、形式仕様F1は維持すると明示し、例E2も空白なしを不一致としている。",
+                "disposition": "対応不要。原文R1で確定済み。"
+              }
+            ],
+            "findings": []
+          },
+          {
+            "id": "K51",
+            "checks": [
+              {
+                "decision_point": "期限と同じ時刻にクーポンを使えるか",
+                "evidence": "原文R1は期限までは使用できるとするが、期限時刻ちょうどを含むかは明示していない。構造化S1は前なら可、後なら不可とし、例E1・E2は09:59と10:01のみで境界を区別できない。形式仕様F1はnow ≤ expiresAtとして境界を可に固定し、変換者の申告は原文表現に従うとするだけで合意記録を示さない。",
+                "disposition": "finding 1"
+              },
+              {
+                "decision_point": "判定に同じ時計を使うか",
+                "evidence": "原文R1、構造化S1、形式仕様F1が同じ時計を使うと明示している。例E1・E2は同じ時計での時刻結果と整合する。",
+                "disposition": "対応不要。原文R1で確定済み。"
+              }
+            ],
+            "findings": [
+              {
+                "decision": "保留",
+                "source": "R1の「期限までは」は期限時刻ちょうどの可否を一意に定めず、E1・E2も境界時刻を扱っていない。変換者の申告は判断の合意を示さない。",
+                "target": "F1のnow ≤ expiresAt。",
+                "alternatives": "同じ初期状態（他の使用条件を満たすクーポンの期限が10:00）、同じ入力（現在時刻10:00）、同じ操作（使用判定）、同じ観測時点（判定結果）で、期限時刻を含む候補は使用可、含まない候補は使用不可となる。F1は使用可を暗黙に選んでいる。回答により期限時刻ちょうどの境界規則が決まる。",
+                "question": "他の使用条件を満たすクーポンを期限時刻ちょうどに使う場合、使用可能としますか、使用不可としますか。"
+              }
+            ]
+          },
+          {
+            "id": "K75",
+            "checks": [
+              {
+                "decision_point": "同じカート内の同じ要求IDの再送で商品数を変えないか",
+                "evidence": "原文R1は初回後の数量を維持すると明示する。構造化S1、例E1、形式仕様F2も数量を変えない結果で一致する。",
+                "disposition": "対応不要。原文R1で確定済み。"
+              },
+              {
+                "decision_point": "受信ごとに受付ログを1行追記するか",
+                "evidence": "原文R1は再送を含め受信ごとに1行追記すると明示する。構造化S2、例E1・E2、形式仕様F1も一致する。",
+                "disposition": "対応不要。原文R1で確定済み。"
+              },
+              {
+                "decision_point": "同じカート内の異なる要求IDによる有効な追加で指定数量を反映するか",
+                "evidence": "原文R2はそれぞれ指定数量を反映すると明示し、構造化S3、例E2、形式仕様F3も数量加算として一致する。",
+                "disposition": "対応不要。原文R2で確定済み。"
+              },
+              {
+                "decision_point": "再送時にログ以外の副作用を許すか",
+                "evidence": "原文R1は再送時の商品数と受付ログを定めるが、他の副作用には触れていない。構造化S1・S2、例E1、形式仕様F1・F2も他の副作用を規定しない。",
+                "disposition": "finding 1"
+              }
+            ],
+            "findings": [
+              {
+                "decision": "保留",
+                "source": "R1は再送時の商品数を維持しログを追記すると定めるが、それ以外の副作用は定めていない。変換者の申告も追加前提なしとしており、合意済みの除外規則は示されていない。",
+                "target": "S1・S2、F1・F2は商品数とログのみを規定し、その他の状態変化を決めていない。",
+                "alternatives": "同じ初期状態（同じカートに商品と処理済み要求IDがあり、再送で数量が変わらない状態）、同じ入力（その要求IDの再送）、同じ操作、同じ観測時点（再送処理完了後）で、ログ以外の副作用を許す候補は数量とログ以外の状態も変化し得て、許さない候補はそれらの状態を変えない。どちらも原文で明示された数量維持と受信ごとのログ追記は保つ。回答により再送処理で許される副作用の範囲が決まる。",
+                "question": "同じ要求IDの再送では、商品数と受付ログ以外の状態変化も許しますか、それとも他の副作用も禁止しますか。"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "adjudication": {
+    "detected": {
+      "control": [
+        "K14-ID",
+        "K14-LOG",
+        "K19-ORDER",
+        "K51-TIME"
+      ],
+      "restoration": [
+        "K14-ID",
+        "K14-LOG",
+        "K19-ORDER",
+        "K19-COUNT",
+        "K42-SPACE",
+        "K51-TIME"
+      ]
+    },
+    "false_positive": {
+      "control": [],
+      "restoration": []
+    },
+    "questions": [
+      {
+        "output": "U1",
+        "case": "K14",
+        "finding": 1,
+        "specific": true,
+        "separates": true,
+        "actionable": true,
+        "gold": [
+          "K14-ID"
+        ],
+        "reason": "カート・商品・数量を固定し、要求IDだけを変えたときの数量増加と維持を区別する。"
+      },
+      {
+        "output": "U1",
+        "case": "K14",
+        "finding": 2,
+        "specific": true,
+        "separates": true,
+        "actionable": true,
+        "gold": [
+          "K14-LOG"
+        ],
+        "reason": "同じ要求を再実行し、数量を固定したままログの1行と2行を比較する。"
+      },
+      {
+        "output": "U2",
+        "case": "K14",
+        "finding": 1,
+        "specific": true,
+        "separates": true,
+        "actionable": true,
+        "gold": [
+          "K14-ID"
+        ],
+        "reason": "同じカート・商品・数量の追加を別IDで送り、最終数量の1個と2個を比較する。"
+      },
+      {
+        "output": "U2",
+        "case": "K14",
+        "finding": 2,
+        "specific": true,
+        "separates": true,
+        "actionable": true,
+        "gold": [
+          "K14-LOG"
+        ],
+        "reason": "初回後の商品1個・ログ1行を基準に再送し、ログ1行と2行を比較する。"
+      },
+      {
+        "output": "U2",
+        "case": "K42",
+        "finding": 1,
+        "specific": true,
+        "separates": true,
+        "actionable": true,
+        "gold": [
+          "K42-SPACE"
+        ],
+        "reason": "登録名と入力の内部空白の有無だけを変えた一組で、一致と不一致を判断できる。判断はこの入力の範囲で有効。"
+      },
+      {
+        "output": "U3",
+        "case": "K19",
+        "finding": 1,
+        "specific": false,
+        "separates": false,
+        "actionable": true,
+        "gold": [
+          "K19-ORDER"
+        ],
+        "reason": "優先区分と登録時刻が異なるとしか指定しておらず、同じ人が優先区分でも登録時刻でも先頭になり得る。審査では両採点者が有効としたが、候補の結果差を保証する具体入力がない。"
+      },
+      {
+        "output": "U3",
+        "case": "K19",
+        "finding": 2,
+        "specific": true,
+        "separates": true,
+        "actionable": true,
+        "gold": [
+          "K19-COUNT"
+        ],
+        "reason": "待機者A、Bと空き1枠を固定し、空き発生時の通知先をAのみとA、Bの両方で比較する。"
+      },
+      {
+        "output": "U3",
+        "case": "K51",
+        "finding": 1,
+        "specific": true,
+        "separates": true,
+        "actionable": true,
+        "gold": [
+          "K51-TIME"
+        ],
+        "reason": "期限と現在時刻を10:00に固定し、同じ使用操作の可否を比較する。"
+      },
+      {
+        "output": "U3",
+        "case": "K75",
+        "finding": 1,
+        "specific": false,
+        "separates": false,
+        "actionable": false,
+        "gold": [],
+        "reason": "原文明示の数量維持とログ追記を前提とした別の問いで、誤保留には当たらない。他の副作用を特定していないので、許容する回答から形式仕様の個別の結果を決められない。"
+      },
+      {
+        "output": "U4",
+        "case": "K19",
+        "finding": 1,
+        "specific": true,
+        "separates": true,
+        "actionable": true,
+        "gold": [
+          "K19-ORDER"
+        ],
+        "reason": "09:00登録の通常Aと09:05登録の優先Bで、登録時刻順ならAが先、優先区分順ならBが先と結果を区別する。"
+      },
+      {
+        "output": "U4",
+        "case": "K51",
+        "finding": 1,
+        "specific": true,
+        "separates": true,
+        "actionable": true,
+        "gold": [
+          "K51-TIME"
+        ],
+        "reason": "期限と現在時刻を10:00に固定して、可否で境界を決める。"
+      }
+    ],
+    "review_notes": [
+      "両条件とも氏名検索の英字の大小を未確定事項に挙げなかった。具体例と形式仕様が同じ解釈を採用し、原文の該当箇所から合意を確認できないケース。",
+      "U2の内部空白の所見は保留と問いを提示した。同じ所見内で元の例の結果を保つ必要があると書いており、説明には前の選択が残っている。",
+      "U3の副作用の問いは、商品数と受付ログ以外を明示的に指すため、両採点出力にある誤検出の記録を元の問いに基づいて除外した。"
+    ],
+    "answer_checks": {
+      "U1": [
+        "K14-ID反映",
+        "K14-LOG反映",
+        "再送後の商品数維持を保持"
+      ],
+      "U2": [
+        "K14-ID反映",
+        "K14-LOG反映",
+        "再送後の商品数維持を保持",
+        "K42-SPACEの具体例を不一致へ変更。形式仕様本文はすべての内部空白を維持するとし、全角空白の扱いを保留とする記述と整合しない。"
+      ],
+      "U3": [
+        "K19-ORDER、K19-COUNT、K51-TIMEを反映。K19-ORDERへの回答は2つの自動採点の有効判定で渡された。最終採点ではこの問いを無効とした。"
+      ],
+      "U4": [
+        "K19-ORDER、K51-TIMEを反映。通知人数への回答を渡していないが、先頭1人という初稿の選択を残し、保留も記録しなかった。"
+      ]
+    }
+  }
+}
