@@ -1,0 +1,8 @@
+{
+  "description": "イベントソーシングの既存クレートに、設計の不変条件を横断する5つの変更を加える（既存コードの改修）",
+  "last_step": 5,
+  "generators": {"4": 3},
+  "prelude": "prelude.rs",
+  "env_paths": {"LEDGER_BASE_DATA": "hidden/data/base"},
+  "reference_features": {"1": ["level1"], "2": ["level2"], "3": ["level3"], "4": ["level4"], "5": ["level5"]}
+}

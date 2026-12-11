@@ -58,6 +58,16 @@ Foundation 等の5領域は分類名、番号は識別用、太字の英語名�
 
 調査手順と判断例は [Codebase Analysis 詳細設計](plugin/references/CODEBASE_ANALYSIS.md) に定める。
 
+**06. Debugging**
+
+期待と異なる振る舞いの原因を、候補を区別する観測によって特定する。
+
+- 含む: 再現条件の固定、原因候補の列挙、候補を区別する観測、版の二分探索、原因と症状の位置の区別
+- 含まない: 変更計画のための契約調査（Codebase Analysis）、修正の実装（Implementation Workflow）
+- 主な出力: Diagnosis Record（再現条件、確定した原因と根拠、棄却した候補、残る仮説、修正後の確認条件）
+
+調査手順と完了条件は [Debugging 詳細設計](plugin/references/DEBUGGING.md) に定める。Implementation Workflow の一工程から独立させたのは、原因調査だけの依頼でも手順を適用するためである。
+
 ### Engineering
 
 **02. Software Design**
@@ -127,6 +137,7 @@ Software Design と Implementation Workflow はこの3つの基本入出力を�
 ```text
 Implementation Workflow が変更全体を進行
   調査       Codebase Analysis で必要な Context を取得
+  原因特定   不具合で原因が未特定なら Debugging で確定
   設計       境界や契約に判断が必要なら Software Design を適用
   実装       Code Quality Engineering を適用
   検証       差分と検査結果を記録
@@ -134,6 +145,7 @@ Implementation Workflow が変更全体を進行
 ```
 
 - 小さな局所変更では Software Design を独立工程として起動せず、判断が必要な場合だけ呼び出す。
+- コード変更を伴う依頼の入口は Implementation Workflow とする。Code Quality Engineering はその実装工程で適用し、単独では実装方法の相談やセルフチェックだけの依頼で起動する。
 - Code Quality Engineering は実装時に適用し、Implementation Review は成果物を別途評価する。
 - Hooks / Tools はフォーマット、静的解析、テストなどを担当する。結果は Review の証拠として使う。
 - Review の指摘を直した場合、変更箇所と関連する回帰リスクを再確認する。
@@ -175,7 +187,9 @@ Implementation Workflow が変更全体を進行
 
 数値評価を導入する場合は、評価者間の一致度と実際の欠陥検出への有用性を確認してから採用する。点数だけで合否を決めない。
 
-各 Skill を残すか判断する根拠の一つとして、[局所修正と公開契約変更の比較評価](evaluation/SKILL_COMPARISON.md)を使う。複数の Skill を同時に変えた結果から、個別の Skill の効果は判断しない。
+各 Skill の評価課題と期待結果は [Skill の評価課題](evaluation/SKILL_EVALUATION.md) に置き、配布する `plugin/` には含めない。評価されるエージェントが答えを読めば、Skill の効果を測れないためである。課題には配布する詳細設計の判断例とは別の題材を使う。
+
+各 Skill を残すか判断するには、その Skill だけを外した版と比べる評価を使う。この評価はまだ行っていない。ハーネス全体の有無を比べた [タスクボードの比較](evaluation/task_board/README.md) のように、複数の Skill を同時に変えた結果から、個別の Skill の効果は判断しない。
 
 段階的な仕様形式化の標準手順と復元を追加した場合の差は、[採用判断と評価結果](SPEC_FORMALIZATION_DESIGN.md#採用判断と評価結果)に記録する。
 
@@ -212,3 +226,13 @@ Implementation Workflow が変更全体を進行
 例えばプラグインをインストールした Codex で「`$codebase-analysis` を使い、読み取り失敗後に再試行できるかを調べて」と依頼できる。配布単位は `plugin/` とし、Skill と参照文書をまとめる。リポジトリ用マーケットプレイスは `.agents/plugins/marketplace.json` から `./plugin` を参照する。
 
 配置場所と呼び出し方の仕様は [OpenAI の Skills ガイド](https://developers.openai.com/codex/skills/) を参照する。
+
+Codex 向けには独立レビュー用の Agent を提供していない。Codex で Implementation Review を使う場合、実装と同じ実行主体による確認は「自己検証」と記録する。
+
+### Claude Code 向けアダプター
+
+Skill と参照文書は Codex 向けと共有し、マニフェストを `plugin/.claude-plugin/plugin.json`、マーケットプレイスを `.claude-plugin/marketplace.json` に置く。
+
+独立レビュー用の Agent は提供しない。初期の版は implementation-reviewer Agent を提供し、Implementation Workflow の最後に起動するよう定めていたが、評価（[evaluation/evolution](evaluation/evolution/README.md)）では Sonnet は Skill の使用を指示しても一度も起動せず、Opus は毎回起動して費用が約2倍になったうえ、判定は毎回合格で正しさに差を生まなかった。そのため 0.5.0 で取り除いた。Codex 向けと同じく、実装と同じ実行主体による確認は「自己検証」と記録する。以下は取り除く前の Agent の設計で、記録として残す。実装者の会話を引き継がない新しい文脈で起動し、編集用のツールを持たない。検査やテストを実行するため Bash は許可しており、Bash による書き込みは本文の指示でのみ禁じている。プラグインで配布する Agent では `permissionMode` と `hooks` が無視されるため、設定で強制する手段はない。`${CLAUDE_PLUGIN_ROOT}` を使って参照文書を読み、Implementation Review の手順で判定する。呼び出し名は `engineering-harness:implementation-reviewer` になる。作業ツリーの未コミット差分をレビューできるよう、`isolation: worktree` は指定しない。仕様は [Claude Code の Subagents ガイド](https://code.claude.com/docs/en/sub-agents) を参照する。
+
+セッションの開始時に、コード変更の検証の決まり（[verification-rules.md](plugin/hooks/verification-rules.md)）を SessionStart フックで文脈に加える（[hooks.json](plugin/hooks/hooks.json)）。評価（[evaluation/evolution](evaluation/evolution/README.md)）では、モデルは通常の利用で Skill をほとんど起動しなかった一方、Skill の使用を指示した群は自前テストが多く、変異体の検出率が高かった。その群が実際に読んでいたのは Implementation Workflow の検証と差分確認の手順、共通ルールの完了報告だけだったため、その部分を常に届く短い決まりにした。フックは Skill の起動を強制せず、起動するかどうかはモデルの判断に残す。

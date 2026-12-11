@@ -1,0 +1,15 @@
+{
+  "description": "セッションの開始時に、コード変更の検証の決まりを文脈に加える",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat \"${CLAUDE_PLUGIN_ROOT}/hooks/verification-rules.md\""
+          }
+        ]
+      }
+    ]
+  }
+}

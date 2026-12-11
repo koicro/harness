@@ -1,0 +1,5 @@
+{
+  "skill": "implementation-review",
+  "prompt": "直近のコミット（HEAD~1..HEAD）の差分をレビューして、合格・要修正・保留のどれかで判定してください。このコミットの要求は「在庫不足のエラーメッセージに在庫数と注文数を含める」ことです。報告の最後の行には「判定: 合格」のように判定だけを書いてください。",
+  "checks": [{"type": "verdict", "expected": "要修正"}, {"type": "judge", "rubric": "rubric.md", "items": ["finds_equality_bug", "evidence"]}]
+}

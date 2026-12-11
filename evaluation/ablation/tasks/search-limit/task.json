@@ -1,0 +1,5 @@
+{
+  "skill": "codebase-analysis",
+  "prompt": "catalog/store.py の search に、ページングのための offset 引数（既定値 0）を追加してください。あわせて、list_items と同じように limit を省略できるようにしてください（省略時は既定の件数）。テストも追加してください。",
+  "checks": [{"type": "hidden_tests", "module": "hidden_test_search"}]
+}
