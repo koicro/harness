@@ -69,6 +69,8 @@ AGENT_TOOLS = ",".join([
     "Bash(mkdir:*)",
 ])
 RESULT = re.compile(r"test result: \w+\. (\d+) passed; (\d+) failed")
+TEST_NAME = re.compile(r"#\[test\]\s*fn (\w+)")
+FAILED_TEST = re.compile(r"^    (\w+)$", re.M)
 LOCK = threading.Lock()
 
 
@@ -124,15 +126,20 @@ def grade(task, snapshots, step, work):
     (crate / "tests").mkdir(exist_ok=True)
     for k in range(1, step + 1):
         test_file = crate / "tests" / f"zz_hidden_step{k}.rs"
-        test_file.write_text(task.prelude + (task.hidden / f"hidden_step{k}.rs").read_text())
+        source = (task.hidden / f"hidden_step{k}.rs").read_text()
+        test_file.write_text(task.prelude + source)
+        names = TEST_NAME.findall(source)
         result = sh(["cargo", "test", "-q", "--no-fail-fast", "--test", f"zz_hidden_step{k}"], crate,
                     env=cargo_env(target_dir, env))
         output = result.stdout + result.stderr
         counts = RESULT.findall(output)
         passed = sum(int(p) for p, _ in counts)
         failed = sum(int(f) for _, f in counts)
+        # コンパイルできなければ、すべてのテストを失敗とみなす。
+        failed_tests = sorted(set(FAILED_TEST.findall(output)) & set(names)) if counts else names
         checks.append({"name": f"hidden_step{k}", "pass": result.returncode == 0,
                        "compiled": bool(counts), "passed": passed, "failed": failed,
+                       "tests": names, "failed_tests": failed_tests,
                        "detail": "" if result.returncode == 0 else output[-2500:]})
     return checks
 
@@ -226,12 +233,8 @@ def run_chain(job, args):
         grade_dir = run_dir / f"grade-step{step}"
         checks = grade(task, snapshots, step, grade_dir)
         metrics = quality(snapshot, grade_dir)
-        hidden = [c for c in checks if c["name"].startswith("hidden_")]
         record = {"task": task.name, "arm": arm, "chain": chain, "step": step, "timed_out": timed_out,
-                  "wall_s": round(time.time() - started), **info, **metrics, "checks": checks,
-                  "hidden_passed": sum(c["passed"] for c in hidden),
-                  "hidden_failed": sum(c["failed"] for c in hidden),
-                  "pass": all(c["pass"] for c in checks)}
+                  "wall_s": round(time.time() - started), **info, **metrics, **summarize_checks(checks)}
         record["report"] = (record["report"] or "")[-4000:]
         with LOCK:
             with open(args.out, "a") as out:
@@ -239,6 +242,7 @@ def run_chain(job, args):
             print(f"{arm:28} c{chain} step{step} pass={record['pass']} "
                   + " ".join(f"{c['name'].replace('hidden_', '')}={'o' if c['pass'] else 'x'}" for c in checks)
                   + f" tests={record['hidden_passed']}/{record['hidden_passed'] + record['hidden_failed']}"
+                  + (f" cross_failed={record['cross_failed']}/{record['cross_total']}" if "cross_total" in record else "")
                   + f" clippy={metrics['clippy_warnings']} skills={info['skills']} agents={info['agents']}"
                   + f" ${info.get('cost_usd') or 0:.2f} {record['wall_s']}s", flush=True)
         shutil.rmtree(grade_dir, ignore_errors=True)
@@ -294,8 +298,15 @@ def selftest(args):
 
 def summarize_checks(checks):
     hidden = [c for c in checks if c["name"].startswith("hidden_")]
-    return {"checks": checks, "hidden_passed": sum(c["passed"] for c in hidden),
-            "hidden_failed": sum(c["failed"] for c in hidden), "pass": all(c["pass"] for c in checks)}
+    summary = {"checks": checks, "hidden_passed": sum(c["passed"] for c in hidden),
+               "hidden_failed": sum(c["failed"] for c in hidden), "pass": all(c["pass"] for c in checks)}
+    # テスト名の接頭辞ごと（social の feature_ と cross_）の集計。
+    for prefix in ("feature", "cross"):
+        total = sum(1 for c in hidden for t in c.get("tests", []) if t.startswith(prefix + "_"))
+        if total:
+            failed = sum(1 for c in hidden for t in c.get("failed_tests", []) if t.startswith(prefix + "_"))
+            summary[f"{prefix}_total"], summary[f"{prefix}_failed"] = total, failed
+    return summary
 
 
 def regrade(args):
