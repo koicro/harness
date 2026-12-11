@@ -4,5 +4,6 @@ description: 機能追加・不具合修正・リファクタリングなどコ�
 ---
 
 [共通ルール](../../references/COMMON_RULES.md) と [担当 Skill の詳細設計](../../references/IMPLEMENTATION_WORKFLOW.md) を読み、今回の依頼に適用する。
+詳細設計は Read ツールで読む。プラグインは作業ディレクトリの外にあるため、Bash の `cat` などでは読めないことがある。
 
 要求に応じて必要な工程を選び、最終差分、実施した確認、残る不確実性を引き渡す。

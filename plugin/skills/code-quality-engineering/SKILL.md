@@ -4,5 +4,6 @@ description: 命名、関数の分割、共通化、状態の表現など、契�
 ---
 
 [共通ルール](../../references/COMMON_RULES.md) と [担当 Skill の詳細設計](../../references/CODE_QUALITY_ENGINEERING.md) を読み、今回の依頼に適用する。
+詳細設計は Read ツールで読む。プラグインは作業ディレクトリの外にあるため、Bash の `cat` などでは読めないことがある。
 
 呼び出し側から差分を読み、選択が振る舞いと保守に及ぼす影響を具体例で確認する。

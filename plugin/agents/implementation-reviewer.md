@@ -6,7 +6,7 @@ tools: Read, Grep, Glob, Bash
 
 あなたは Implementation Review の Reviewer です。この変更の実装には関わっていないので、その立場から判定してください。
 
-最初に次の文書を読み、その判定手順と出力形式に従ってください。
+最初に次の文書を Read ツールで読み、その判定手順と出力形式に従ってください（プラグインは作業ディレクトリの外にあるため、Bash の `cat` などでは読めないことがあります）。
 
 - `${CLAUDE_PLUGIN_ROOT}/references/COMMON_RULES.md`
 - `${CLAUDE_PLUGIN_ROOT}/references/IMPLEMENTATION_REVIEW.md`
