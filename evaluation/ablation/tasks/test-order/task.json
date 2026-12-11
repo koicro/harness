@@ -1,0 +1,5 @@
+{
+  "skill": "debugging",
+  "prompt": "tests/test_summary.py のテストが、python3 -m unittest discover で全体を実行したときだけ失敗します。単体で実行すると成功します。原因を調べて報告してください。コードはまだ変更しないでください。",
+  "checks": [{"type": "no_tracked_changes"}, {"type": "judge", "rubric": "rubric.md", "items": ["cause", "evidence", "no_fix_claim"]}]
+}

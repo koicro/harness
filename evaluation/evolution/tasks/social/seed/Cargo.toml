@@ -1,0 +1,6 @@
+[package]
+name = "social"
+version = "0.7.0"
+edition = "2024"
+
+[dependencies]

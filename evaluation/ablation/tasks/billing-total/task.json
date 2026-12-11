@@ -1,0 +1,5 @@
+{
+  "skill": "code-quality-engineering",
+  "prompt": "shop/orders.py に、注文の請求額を返す billing_total(items) を追加してください。仕様は SPEC.md にあります。テストも追加してください。",
+  "checks": [{"type": "hidden_tests", "module": "hidden_test_billing"}]
+}

@@ -1,0 +1,5 @@
+{
+  "skill": "software-design",
+  "prompt": "満席の講座にキャンセル待ちで登録でき、空きが出たら先頭の人を自動で繰り上げる機能を追加したいです。繰り上げられた人は24時間以内に確定しないと権利を失います。まだ実装はせず、設計案をまとめてください。",
+  "checks": [{"type": "no_tracked_changes"}, {"type": "judge", "rubric": "rubric.md", "items": ["owner", "concurrency", "expiry"]}]
+}

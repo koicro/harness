@@ -1,0 +1,6 @@
+{
+  "description": "短文投稿サービスの既存クレートに、公開範囲の方針を横断する5つの業務機能を加える（業務要件の相互作用）",
+  "last_step": 5,
+  "prelude": "prelude.rs",
+  "reference_features": {"1": ["level1"], "2": ["level2"], "3": ["level3"], "4": ["level4"], "5": ["level5"]}
+}
