@@ -107,3 +107,18 @@ evaluation/skill_routing/run.sh /tmp/harness-at/plugin 2
 ```
 
 実施結果は [results.md](skill_routing/results.md) に、run.sh の出力を加工せずに記録する。試行回数が少なく、モデルや Claude Code の版が変われば結果も変わりうる。Codex では未実施。
+
+## 継続進化型評価で分かったこと
+
+上の課題は Skill ごとの判断を確かめるもので、Skill が実際の作業の結果を変えるかは
+[継続進化型の評価](evolution/README.md)（Rust の既存・新規のクレートに変更依頼を順に渡し、累積の隠しテストで採点する）で測った。
+まとめは同 README の「結果」の「まとめ」にある。要点:
+
+- 隠しテストで測る正しさには、どの課題・モデルでも差が出なかった。
+- 通常の利用ではモデルは Skill をほとんど起動しなかった。
+- 再現した効果は、検証の決まり（`plugin/hooks/verification-rules.md`）を届けたときの、自前テストの量と変異体検出率の向上だけで、費用は約 25〜30% 増える。
+- 独立レビューの Agent は効果が見えず、取り除いた。
+
+この評価では、Codebase Analysis、Software Design、Code Quality Engineering、Debugging、Implementation Review の各 Skill は
+一度も起動されなかった。課題が原因調査や単独の設計・レビューを求めなかったためで、これらの Skill が不要だという根拠にはならない。
+
