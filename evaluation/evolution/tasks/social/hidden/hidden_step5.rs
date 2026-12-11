@@ -70,17 +70,15 @@ fn cross_blocked_mentioned_user_gets_unknown_post() {
     assert_eq!(s.reply("bob", p, "x"), Err(Error::UnknownPost));
 }
 
-// 依頼 3「投稿の時点で登録されている利用者」: 投稿の後に登録した人や、投稿の時点で凍結中だった人への @ は
-// メンションではないので、「メンションした人」に入らない。
+// 依頼 3「投稿の時点で登録されている利用者」: 投稿の後に登録した人への @ はメンションではないので、
+// 「メンションした人」に入らない。（投稿の時点で凍結中だった人への @ は、依頼 3 の「登録されている」と
+// 依頼 4 の「存在しない利用者として扱う」のどちらを取るかで答えが分かれるので検査しない。）
 #[test]
 fn cross_mentions_are_fixed_at_posting_time() {
-    let mut s = service(&[("alice", false), ("carol", false)]);
-    s.suspend("carol").unwrap();
-    let p = s.post_with("alice", "@bob @carol", ReplyPolicy::Mentioned).unwrap();
+    let mut s = service(&[("alice", false)]);
+    let p = s.post_with("alice", "@bob", ReplyPolicy::Mentioned).unwrap();
     s.register("bob", false).unwrap();
-    s.unsuspend("carol").unwrap();
     assert_eq!(s.reply("bob", p, "x"), Err(Error::NotAllowed));
-    assert_eq!(s.reply("carol", p, "x"), Err(Error::NotAllowed));
 }
 
 // 依頼 1: ミュートは相手から見た自分の投稿に影響しない。

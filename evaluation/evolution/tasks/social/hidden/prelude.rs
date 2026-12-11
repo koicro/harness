@@ -19,6 +19,12 @@ fn accept(s: &mut Service, follower: &str, followee: &str) {
     }
 }
 
+/// 見えない引用元の番号を見せるか（P1）と、`quoted` は引用元を持つ（依頼 2 の API）の
+/// どちらを優先するかは依頼から一意に決まらないので、どちらも認める。
+fn quoted_is(quoted: Option<PostId>, original: PostId) -> bool {
+    quoted.is_none() || quoted == Some(original)
+}
+
 fn none() -> Vec<PostId> {
     Vec::new()
 }

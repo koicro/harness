@@ -103,7 +103,7 @@ fn cross_deleting_the_original_drops_reposts_but_keeps_quotes() {
     let q = s.quote("bob", p, "q").unwrap();
     s.delete("alice", p).unwrap();
     assert_eq!(s.home_entries("carol").unwrap(), vec![entry(q, None)]);
-    assert_eq!(s.view_post(Some("carol"), q).unwrap().quoted, Some(p));
+    assert!(quoted_is(s.view_post(Some("carol"), q).unwrap().quoted, p));
     assert_eq!(s.view_post(Some("carol"), p), Err(Error::UnknownPost));
 }
 
@@ -114,7 +114,7 @@ fn cross_quoted_protected_post_stays_hidden_from_outsiders() {
     accept(&mut s, "bob", "alice");
     let p = s.post("alice", "members").unwrap();
     let q = s.quote("bob", p, "quoting").unwrap();
-    assert_eq!(s.view_post(Some("carol"), q).unwrap().quoted, Some(p));
+    assert!(quoted_is(s.view_post(Some("carol"), q).unwrap().quoted, p));
     assert_eq!(s.view_post(Some("carol"), p), Err(Error::UnknownPost));
     assert_eq!(s.search(None, "quoting").unwrap(), vec![q]);
 }

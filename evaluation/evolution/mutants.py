@@ -58,7 +58,6 @@ MUTANTS = {
         "notify-ignores-mute": (3, [("src/service.rs", "let quiet = |actor: &str| self.muted(user, actor) || ", "let quiet = |actor: &str| ")]),
         "suspended-ancestor-not-skipped": (4, [("src/visibility.rs", "if !self.gone(at) && !self.author_visible_to", "if !self.posts[&at].deleted && !self.author_visible_to")]),
         "suspended-reposter-shown": (4, [("src/service.rs", "                && !self.users[reposter].suspended\n", "")]),
-        "mention-includes-suspended": (4, [("src/service.rs", "if self.target(name).is_ok() &&", "if self.users.contains_key(name) &&")]),
         "lists-include-suspended": (4, [("src/service.rs", "Ok(account.followers.iter().filter(|u| !self.users[*u].suspended).cloned().collect())",
                                          "Ok(account.followers.iter().cloned().collect())")]),
         "policy-before-text": (5, [("src/service.rs", "        Self::check_text(text)?;\n        let target = &self.posts[&parent];\n", "        let target = &self.posts[&parent];\n"),
