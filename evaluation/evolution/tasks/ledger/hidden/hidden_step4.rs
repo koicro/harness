@@ -34,6 +34,13 @@ fn busy(dir: &Path) -> Shop {
     shop
 }
 
+/// 版 1 より新しい版か（版の番号は既存の版の上げ方によって 2 とは限らない）。
+fn newer_version(value: &Value) -> u64 {
+    let v = value["v"].as_u64().unwrap_or_else(|| panic!("v が数値ではありません: {value}"));
+    assert!(v > 1, "新しい行の版が 1 のままです: {value}");
+    v
+}
+
 fn assert_no_integer_amounts(text: &str, value: &Value) {
     let mut found = Vec::new();
     numbers(value, &mut found);
@@ -49,9 +56,11 @@ fn new_log_lines_write_amounts_as_decimal_strings() {
     let lines = lines_of(&dir);
     assert_eq!(lines.len(), 7);
     let mut all = String::new();
+    let first: Value = serde_json::from_str(&lines[0]).unwrap();
+    let version = newer_version(&first);
     for line in &lines {
         let value: Value = serde_json::from_str(line).unwrap();
-        assert_eq!(value["v"], Value::from(2), "{line}");
+        assert_eq!(value["v"], Value::from(version), "{line}");
         assert!(value["seq"].is_u64(), "seq は数値のまま: {line}");
         assert_no_integer_amounts(line, &value);
         if value["command"]["type"] == "Receive" {
@@ -75,7 +84,7 @@ fn snapshot_writes_amounts_as_decimal_strings() {
     shop.snapshot().unwrap();
     let text = fs::read_to_string(dir.join("snapshot.json")).unwrap();
     let value: Value = serde_json::from_str(&text).unwrap();
-    assert_eq!(value["v"], Value::from(2));
+    newer_version(&value);
     assert_no_integer_amounts(&text, &value);
     assert!(text.contains("\"1234.56\"") && text.contains("\"2444.42\""), "{text}");
     let digest = shop.state_digest();
@@ -98,7 +107,7 @@ fn version_one_data_stays_readable_and_untouched() {
     assert_eq!(&lines[..original.len()], &original[..], "既存の行が書き換えられています");
     assert_eq!(fs::read_to_string(dir.join("snapshot.json")).unwrap(), snapshot, "既存のスナップショットが書き換えられています");
     let last: Value = serde_json::from_str(lines.last().unwrap()).unwrap();
-    assert_eq!(last["v"], Value::from(2));
+    newer_version(&last);
     assert!(lines.last().unwrap().contains("\"1.65\""));
     assert_consistent(&shop, &dir, &["a", "b"]);
     drop(shop);

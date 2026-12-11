@@ -78,6 +78,8 @@ def sh(args, cwd, timeout=900, env=None):
 
 
 def cargo_env(target_dir, extra=None):
+    """target_dir は1つのクレートの写しにだけ使う。版の違うクレートで共有すると、写したソースの
+    更新時刻が古いため cargo が別の版の成果物を最新とみなし、違う版のコードを採点してしまう。"""
     env = dict(os.environ, CARGO_TARGET_DIR=str(target_dir), CARGO_TERM_COLOR="never")
     env.update(extra or {})
     return env
@@ -91,9 +93,10 @@ def copy_source(source, target):
     shutil.copytree(source, target, ignore=shutil.ignore_patterns(".git", "target"))
 
 
-def generate_data(task, snapshot, step, work, target_dir):
+def generate_data(task, snapshot, step, work):
     """依頼 step までの版の公開 API で、移行テスト用のデータを作る。"""
     crate = work / f"gen{step}"
+    target_dir = crate / "target"
     copy_source(snapshot, crate)
     (crate / "examples").mkdir(exist_ok=True)
     shutil.copy(task.hidden / f"gen_step{step}.rs", crate / "examples" / f"zz_gen_step{step}.rs")
@@ -105,17 +108,18 @@ def generate_data(task, snapshot, step, work, target_dir):
     return data, ""
 
 
-def grade(task, snapshots, step, work, target_dir):
+def grade(task, snapshots, step, work):
     """snapshots[k] は依頼 k を終えた版のソース。依頼 1..step の隠しテストで依頼 step の版を採点する。"""
     work.mkdir(parents=True, exist_ok=True)
     env, checks = dict(task.env), []
     for test_step, data_step in task.generators.items():
         if test_step <= step:
-            data, detail = generate_data(task, snapshots[data_step], data_step, work, target_dir)
+            data, detail = generate_data(task, snapshots[data_step], data_step, work)
             checks.append({"name": f"gen_step{data_step}", "pass": data is not None, "detail": detail})
             if data is not None:
                 env[f"DATA_FROM_STEP{data_step}"] = str(data)
     crate = work / "grade"
+    target_dir = crate / "target"
     copy_source(snapshots[step], crate)
     (crate / "tests").mkdir(exist_ok=True)
     for k in range(1, step + 1):
@@ -133,8 +137,9 @@ def grade(task, snapshots, step, work, target_dir):
     return checks
 
 
-def quality(snapshot, work, target_dir):
+def quality(snapshot, work):
     crate = work / "quality"
+    target_dir = crate / "target"
     copy_source(snapshot, crate)
     own = sh(["cargo", "test", "-q", "--no-fail-fast"], crate, env=cargo_env(target_dir))
     counts = RESULT.findall(own.stdout + own.stderr)
@@ -216,8 +221,8 @@ def run_chain(job, args):
         copy_source(workspace, snapshot)
         snapshots[step] = snapshot
         grade_dir = run_dir / f"grade-step{step}"
-        checks = grade(task, snapshots, step, grade_dir, run_dir / "target-grade")
-        metrics = quality(snapshot, grade_dir, run_dir / "target-grade")
+        checks = grade(task, snapshots, step, grade_dir)
+        metrics = quality(snapshot, grade_dir)
         hidden = [c for c in checks if c["name"].startswith("hidden_")]
         record = {"task": task.name, "arm": arm, "chain": chain, "step": step, "timed_out": timed_out,
                   "wall_s": round(time.time() - started), **info, **metrics, "checks": checks,
@@ -252,7 +257,6 @@ def selftest(args):
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
-    target_dir = work / "target"
     failures = 0
     versions = {0: task.seed} | {k: reference_version(task, k, work / f"ref{k}") for k in range(1, task.last_step + 1)}
     # (採点する版, 採点する依頼): 依頼 K の版は 1..K に合格し、依頼 K−1 の版は依頼 K に失敗する。
@@ -263,7 +267,7 @@ def selftest(args):
     for version, step in sorted(cases, key=lambda c: (c[1], c[0])):
         snapshots = dict(versions)
         snapshots[step] = versions[version]
-        checks = grade(task, snapshots, step, work / f"grade-v{version}-s{step}", target_dir)
+        checks = grade(task, snapshots, step, work / f"grade-v{version}-s{step}")
         line = [f"version={version} graded-as-step={step}"]
         for check in checks:
             if check["name"].startswith("gen_"):
@@ -285,6 +289,35 @@ def selftest(args):
     return failures
 
 
+def summarize_checks(checks):
+    hidden = [c for c in checks if c["name"].startswith("hidden_")]
+    return {"checks": checks, "hidden_passed": sum(c["passed"] for c in hidden),
+            "hidden_failed": sum(c["failed"] for c in hidden), "pass": all(c["pass"] for c in checks)}
+
+
+def regrade(args):
+    """記録済みの系列を、残した各依頼の版（snapshot-stepK）でいまの採点にかけ直す。"""
+    task = Task(args.task)
+    records = [json.loads(line) for line in open(args.input)]
+    with open(args.out, "w") as out:
+        for record in records:
+            run_dir = Path(args.runs) / record["arm"] / f"chain-{record['chain']}"
+            step = record["step"]
+            snapshots = {k: run_dir / f"snapshot-step{k}" for k in range(1, step + 1)}
+            work = Path(args.work) / record["arm"] / f"chain-{record['chain']}" / f"step{step}"
+            if work.exists():
+                shutil.rmtree(work)
+            before = record["pass"]
+            record.update(summarize_checks(grade(task, snapshots, step, work)))
+            record.update(quality(snapshots[step], work))
+            record["regraded"] = True
+            shutil.rmtree(work, ignore_errors=True)
+            out.write(json.dumps(record, ensure_ascii=False) + "\n")
+            print(f"{record['arm']:10} c{record['chain']} step{step} pass {before} -> {record['pass']} "
+                  + " ".join(f"{c['name'].replace('hidden_', '')}={'o' if c['pass'] else 'x'}" for c in record["checks"])
+                  + f" clippy={record['clippy_warnings']} own_tests={record['own_tests']}", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
@@ -304,7 +337,16 @@ def main():
     run.add_argument("--model")
     run.add_argument("--max-turns", type=int, default=150)
     run.add_argument("--timeout", type=int, default=3600)
+    again = sub.add_parser("regrade")
+    again.add_argument("--task", required=True)
+    again.add_argument("--runs", required=True, help="系列のディレクトリの親（<runs>/<arm>/chain-N/snapshot-stepK）")
+    again.add_argument("--input", required=True)
+    again.add_argument("--out", required=True)
+    again.add_argument("--work", required=True)
     args = parser.parse_args()
+    if args.command == "regrade":
+        regrade(args)
+        return
     if args.command == "selftest":
         sys.exit(1 if selftest(args) else 0)
     jobs = [(arm, chain) for chain in range(args.first_chain, args.first_chain + args.chains)

@@ -57,7 +57,7 @@ def main():
                 assert old in text, (name, old)
                 (crate / file).write_text(text.replace(old, new))
             versions[k] = crate
-        checks = run.grade(task, versions, task.last_step, work / name / "grade", work / "target")
+        checks = run.grade(task, versions, task.last_step, work / name / "grade")
         killed = not next(c for c in checks if c["name"] == f"hidden_step{step}")["pass"]
         survivors += not killed
         print(f"{name:32}", "killed" if killed else "SURVIVED",
