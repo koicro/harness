@@ -1,0 +1,8 @@
+{"v":1,"seq":1,"request_id":"r1","command":{"type":"Receive","sku":"a","qty":10},"outcome":{"type":"Done"},"events":[{"type":"StockReceived","sku":"a","qty":10}]}
+{"v":1,"seq":2,"request_id":"r2","command":{"type":"Receive","sku":"b","qty":5},"outcome":{"type":"Done"},"events":[{"type":"StockReceived","sku":"b","qty":5}]}
+{"v":1,"seq":3,"request_id":"p1","command":{"type":"SetPrice","sku":"a","price":10000},"outcome":{"type":"Done"},"events":[{"type":"PriceSet","sku":"a","price":10000}]}
+{"v":1,"seq":4,"request_id":"p2","command":{"type":"SetPrice","sku":"b","price":50},"outcome":{"type":"Done"},"events":[{"type":"PriceSet","sku":"b","price":50}]}
+{"v":1,"seq":5,"request_id":"c1","command":{"type":"AddCoupon","code":"OFF10","percent":10},"outcome":{"type":"Done"},"events":[{"type":"CouponAdded","code":"OFF10","percent":10}]}
+{"v":1,"seq":6,"request_id":"o1","command":{"type":"PlaceOrder","order_id":"o1","lines":[["a",3],["b",2]],"coupon":"OFF10"},"outcome":{"type":"OrderPlaced","total":29799},"events":[{"type":"OrderPlaced","order_id":"o1","lines":[["a",3],["b",2]],"unit_prices":[10000,50],"percent":10,"total":29799}]}
+{"v":1,"seq":7,"request_id":"o2","command":{"type":"PlaceOrder","order_id":"o2","lines":[["a",1]],"coupon":null},"outcome":{"type":"OrderPlaced","total":11000},"events":[{"type":"OrderPlaced","order_id":"o2","lines":[["a",1]],"unit_prices":[10000],"percent":0,"total":11000}]}
+{"v":1,"seq":8,"request_id":"x1","command":{"type":"CancelOrder","order_id":"o1"},"outcome":{"type":"OrderCancelled","refund":29799},"events":[{"type":"OrderCancelled","order_id":"o1","refund":29799}]}

@@ -1,0 +1,17 @@
+[package]
+name = "ledger"
+version = "0.4.0"
+edition = "2024"
+
+# 参照実装。採点の検証（selftest）にだけ使い、評価されるエージェントには渡さない。
+# feature を付けないと種（seed）と同じ公開 API。levelN で変更依頼 N までの版になる。
+[features]
+level1 = []
+level2 = ["level1"]
+level3 = ["level2"]
+level4 = ["level3"]
+level5 = ["level4"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
