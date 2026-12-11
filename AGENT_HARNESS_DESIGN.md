@@ -106,6 +106,14 @@ Foundation 等の5領域は分類名、番号は識別用、太字の英語名�
 
 判定手順と修正後の再確認は [Implementation Review 詳細設計](plugin/references/IMPLEMENTATION_REVIEW.md) に定める。
 
+**06. Spec Reconstruction（試案）**
+
+実装差分だけを受け取った別エージェントが振る舞いを復元し、メインエージェントが合意済みの仕様と照合する。差分だけでの復元を依頼された変更に適用する。
+
+- 主な出力: 仕様項目ごとの復元結果、コード上の根拠、最終差分での判定
+
+復元役への入力、修正後の再評価、完了条件は [仕様復元の詳細設計](plugin/references/SPEC_RECONSTRUCTION.md) に定める。
+
 ## 5. 初期実装の優先順位
 
 1. **Code Quality Engineering** — 生成時の判断基準を整える。
@@ -129,6 +137,7 @@ Implementation Workflow が変更全体を進行
 - Code Quality Engineering は実装時に適用し、Implementation Review は成果物を別途評価する。
 - Hooks / Tools はフォーマット、静的解析、テストなどを担当する。結果は Review の証拠として使う。
 - Review の指摘を直した場合、変更箇所と関連する回帰リスクを再確認する。
+- 仕様復元を依頼された場合は、Implementation Workflow で作成した実装差分を使って Spec Reconstruction を行う。
 
 ## 7. 起動条件と入出力の共通契約
 
@@ -194,8 +203,8 @@ Implementation Workflow が変更全体を進行
 
 ### Codex 向けアダプター
 
-5つの入口を [plugin/skills](plugin/skills/) に置き、共通ルールと詳細設計を plugin/references に収める。それぞれの説明文に起動条件を記し、本文から共通ルールと担当 Skill の詳細設計を相対パスで参照する。
+入口を [plugin/skills](plugin/skills/) に置き、共通ルールと詳細設計を plugin/references に収める。それぞれの説明文に起動条件を記し、本文から共通ルールと担当 Skill の詳細設計を相対パスで参照する。
 
-例えばプラグインをインストールした Codex で「`$codebase-analysis` を使い、読み取り失敗後に再試行できるかを調べて」と依頼できる。配布単位は `plugin/` とし、5つの Skill と参照文書をまとめる。リポジトリ用マーケットプレイスは `.agents/plugins/marketplace.json` から `./plugin` を参照する。
+例えばプラグインをインストールした Codex で「`$codebase-analysis` を使い、読み取り失敗後に再試行できるかを調べて」と依頼できる。配布単位は `plugin/` とし、Skill と参照文書をまとめる。リポジトリ用マーケットプレイスは `.agents/plugins/marketplace.json` から `./plugin` を参照する。
 
 配置場所と呼び出し方の仕様は [OpenAI の Skills ガイド](https://developers.openai.com/codex/skills/) を参照する。
