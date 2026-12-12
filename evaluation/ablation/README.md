@@ -29,7 +29,7 @@ cd ../evolution && go run . run --task social --variants /tmp/variants \
   --arms none,forced,forced-criteria-only --chains 5 --out /tmp/social-criteria.jsonl --runs /tmp/evo-runs
 ```
 
-0.8.0 で検証の決まりを判断の基準に改めた効果は、これとは別に、同じ課題で 0.7.3 と 0.8.0 の full を比べて測る（未実施）。criteria-only の材料は現行の詳細設計に合わせてあり、0.7.3 の `plugin/` を variants に渡すと失敗するため、0.7.3 は版の置き場に直接取り出して群の名前にする。
+0.8.0 で検証の決まりを判断の基準に改めた効果は、これとは別に、同じ課題で 0.7.3 と 0.8.0 の full を比べて測った（結果は [evolution の README](../evolution/README.md#結果)）。criteria-only の材料は現行の詳細設計に合わせてあり、0.7.3 の `plugin/` を variants に渡すと失敗するため、0.7.3 は版の置き場に直接取り出して群の名前にする。
 
 ```sh
 mkdir -p /tmp/variants/full-0.7.3 && git archive 21eee58:plugin | tar -x -C /tmp/variants/full-0.7.3
