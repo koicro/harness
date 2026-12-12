@@ -21,7 +21,9 @@ Skill を外すときは入口と詳細設計の両方を取り除く。入口�
 
 Skill に手順（How）を書くとエージェントの判断が狭まる、という仮説を確かめる。minus-&lt;skill&gt; は目的・基準・手順をまとめて外すため、手順だけの効果を区別できない。criteria-only は目的、判断の観点、完了の条件、理由、判断例を full と同じに保ち、手順の節だけを置き換える。仕様復元は手順を外すと答えが漏れる作業なので置き換えない。
 
-full と none の差が出る課題で比べる。旧7課題は none でも全問合格したため、まず [継続進化型の評価](../evolution/README.md)（social、Sonnet）を使う。この評価ではモデルが Skill をほとんど起動しなかったため、詳細設計の違いを測るには Skill の使用を指示した群どうし（forced と forced-criteria-only）を比べ、none を基準に置く。仮説が正しければ、forced-criteria-only は隠しテストの正しさが forced と同等以上で、費用と時間が少なくなる。比べる指標は、隠しテストの失敗、費用、時間、自前テスト数と変異体の見逃し。未実施。
+full と none の差が出る課題で比べる。旧7課題は none でも全問合格したため、まず [継続進化型の評価](../evolution/README.md)（social、Sonnet）を使う。この評価ではモデルが Skill をほとんど起動しなかったため、詳細設計の違いを測るには Skill の使用を指示した群どうし（forced と forced-criteria-only）を比べ、none を基準に置く。仮説が正しければ、forced-criteria-only は隠しテストの正しさが forced と同等以上で、費用と時間が少なくなる。比べる指標は、隠しテストの失敗、費用、時間、自前テスト数と変異体の見逃し。
+
+2026-12-12 に 0.8.2 で各5系列を比べ、どの指標にも差は見えなかった。ただし両群とも、読んだ詳細設計は共通ルールと Implementation Workflow だけで、置き換えたほかの5つは読まれていない。結果は [evolution の README](../evolution/README.md#結果) にある。ほかの Skill の手順を確かめるには、その Skill を読む課題で比べる必要がある。
 
 ```sh
 cd evaluation/ablation && go run . variants ../../plugin /tmp/variants
