@@ -53,7 +53,7 @@ cd /path/to/project && claude --plugin-dir "$plugin_dir"
 | [起動条件](evaluation/skill_routing/results.md) | Claude Code、0.3.0 で当時の10問を各2回実行し20回一致。仕様復元は対象外 |
 | [継続的な変更](evaluation/evolution/README.md) | 0.3.0〜0.4.1。Sonnet の social 課題で自前テスト数と変異体検出率が改善。隠しテストでの正しさに一貫した改善は確認できず。検証の決まりの 1〜4 を判断に委ねた版（判断の決まりを足す前）は 0.7.3 と比べ、変異体検出率と正しさを保ったまま自前テスト約3割減、費用約7%減 |
 | [判断の決まり](evaluation/judgment/README.md) | 0.7.0 と 0.7.1 の文面（0.7.4 は 0.7.1 と同じ）。Sonnet で、方針への推定・未確認の記載は増えた。判断の結果は、経費精算の課題では決まりのない群と分かれたが、ほかの2課題では差がなく、0.7.1 の直しの効果は判断できず |
-| [個別除外](evaluation/ablation/README.md) | 旧7課題はプラグインなしでも全問合格。個別除外の本実行は未実施 |
+| [個別除外](evaluation/ablation/README.md) | 旧7課題はプラグインなしでも全問合格。個別除外の本実行は未実施。手順を判断の基準に置き換えた版（0.8.2）は、読まれた Implementation Workflow の手順についてだけ比べられ、差は見えず |
 | [仕様形式化](evaluation/spec_formalization/README.md) | 要求を形式仕様へ変換する過程の比較。実装からの仕様復元は[別の課題](evaluation/SKILL_EVALUATION.md#spec-reconstruction)で扱う |
 
 ## 保守と検証
