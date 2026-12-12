@@ -183,26 +183,7 @@ func Grade(t *Task, snapshots map[int]string, step int, work string) ([]GradeChe
 }
 
 // pyLineCount は Python の len(text.splitlines()) と同じ行数を返す。
-func pyLineCount(text string) int {
-	count := 0
-	runes := []rune(text)
-	for i := 0; i < len(runes); i++ {
-		switch runes[i] {
-		case '\r':
-			if i+1 < len(runes) && runes[i+1] == '\n' {
-				i++
-			}
-			count++
-		case '\n', '\v', '\f', '\x1c', '\x1d', '\x1e', '\u0085', ' ', ' ':
-			count++
-		default:
-			if i == len(runes)-1 {
-				count++
-			}
-		}
-	}
-	return count
-}
+func pyLineCount(text string) int { return len(evalutil.SplitLines(text)) }
 
 // Quality はエージェント自身のテスト、clippy の警告、書式、Rust の行数を測る。
 func Quality(snapshot, work string) (*evalutil.OrderedMap, error) {

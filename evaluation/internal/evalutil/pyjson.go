@@ -217,3 +217,29 @@ func Truthy(v any) bool {
 	}
 	return true
 }
+
+// SplitLines は Python の str.splitlines() と同じく、行の区切り（\n、\r\n、\r など）で分け、区切りは含めない。
+func SplitLines(text string) []string {
+	var lines []string
+	runes := []rune(text)
+	var current []rune
+	for i := 0; i < len(runes); i++ {
+		switch runes[i] {
+		case '\r':
+			if i+1 < len(runes) && runes[i+1] == '\n' {
+				i++
+			}
+			lines = append(lines, string(current))
+			current = current[:0]
+		case '\n', '\v', '\f', '\x1c', '\x1d', '\x1e', '\u0085', ' ', ' ':
+			lines = append(lines, string(current))
+			current = current[:0]
+		default:
+			current = append(current, runes[i])
+		}
+	}
+	if len(current) > 0 {
+		lines = append(lines, string(current))
+	}
+	return lines
+}

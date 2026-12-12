@@ -55,12 +55,12 @@ cd /path/to/project && claude --plugin-dir "$plugin_dir"
 
 ## 保守と検証
 
-[全体設計](AGENT_HARNESS_DESIGN.md)と[仕様形式化の設計](SPEC_FORMALIZATION_DESIGN.md)を参照し、変更した Skill の[評価課題](evaluation/SKILL_EVALUATION.md)を確認します。Git、Python 3.9 以上、Go 1.24 以上を使い、ルートで次を実行します。
+[全体設計](AGENT_HARNESS_DESIGN.md)と[仕様形式化の設計](SPEC_FORMALIZATION_DESIGN.md)を参照し、変更した Skill の[評価課題](evaluation/SKILL_EVALUATION.md)を確認します。Git、Go 1.24 以上、Python 3.9 以上（比較評価の既存の Python 課題の採点に使う）を使い、ルートで次を実行します。
 
 ```sh
-python3 evaluation/check_docs.py
-go -C evaluation vet ./internal/... ./ablation ./evolution ./task_board
-go -C evaluation test ./internal/... ./ablation ./evolution ./task_board
+go -C evaluation run ./check_docs
+go -C evaluation vet ./internal/... ./ablation ./evolution ./task_board ./check_docs
+go -C evaluation test ./internal/... ./ablation ./evolution ./task_board ./check_docs
 go -C evaluation/ablation run . selftest
 ```
 

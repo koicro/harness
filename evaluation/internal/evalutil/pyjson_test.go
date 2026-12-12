@@ -34,3 +34,22 @@ func TestOrderedMapRoundTrip(t *testing.T) {
 		t.Errorf("got %s", encoded)
 	}
 }
+
+func TestSplitLines(t *testing.T) {
+	cases := map[string][]string{
+		"": nil, "a": {"a"}, "a\n": {"a"}, "a\nb": {"a", "b"}, "a\r\nb\r\n": {"a", "b"},
+		"\n\n": {"", ""}, "a\rb": {"a", "b"}, "a b": {"a", "b"},
+	}
+	for text, want := range cases {
+		got := SplitLines(text)
+		if len(got) != len(want) {
+			t.Errorf("SplitLines(%q) = %q, want %q", text, got, want)
+			continue
+		}
+		for i := range got {
+			if got[i] != want[i] {
+				t.Errorf("SplitLines(%q) = %q, want %q", text, got, want)
+			}
+		}
+	}
+}

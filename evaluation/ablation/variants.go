@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/koicro/harness/evaluation/internal/skills"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -15,27 +16,14 @@ import (
 // Implementation Review を外した版では Agent ごと取り除く。
 // 説明文の中で外した Skill の名前に触れている箇所はそのまま残す。
 
-// SkillReference は Skill と、その詳細設計のファイル名。
-type SkillReference struct{ Skill, Reference string }
-
 // References は版を作る順に並べた Skill と詳細設計。
-var References = []SkillReference{
-	{"codebase-analysis", "CODEBASE_ANALYSIS.md"},
-	{"software-design", "SOFTWARE_DESIGN.md"},
-	{"code-quality-engineering", "CODE_QUALITY_ENGINEERING.md"},
-	{"implementation-workflow", "IMPLEMENTATION_WORKFLOW.md"},
-	{"implementation-review", "IMPLEMENTATION_REVIEW.md"},
-	{"spec-reconstruction", "SPEC_RECONSTRUCTION.md"},
-	{"debugging", "DEBUGGING.md"},
-}
+var References = skills.References
 
 const reviewerAgent = "agents/implementation-reviewer.md"
 
 func referenceOf(skill string) string {
-	for _, r := range References {
-		if r.Skill == skill {
-			return r.Reference
-		}
+	if reference := skills.ReferenceOf(skill); reference != "" {
+		return reference
 	}
 	panic("unknown skill: " + skill)
 }
