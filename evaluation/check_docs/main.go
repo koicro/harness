@@ -204,6 +204,7 @@ func Check(root string) ([]string, string, error) {
 
 	var errors []string
 	links := 0
+	graph := map[string][]string{}
 	for _, name := range files {
 		path := filepath.Join(root, name)
 		lines, err := parse(path)
@@ -223,6 +224,9 @@ func Check(root string) ([]string, string, error) {
 					target = filepath.Join(filepath.Dir(path), unquote(urlPath))
 				}
 				ok := evalutil.Exists(target)
+				if ok && filepath.Ext(target) == ".md" {
+					graph[path] = append(graph[path], target)
+				}
 				if ok && fragment != "" && filepath.Ext(target) == ".md" {
 					targetLines, err := parse(target)
 					if err != nil {
@@ -237,24 +241,35 @@ func Check(root string) ([]string, string, error) {
 		}
 	}
 
+	errors = append(errors, checkPlugin(root, parsed, graph)...)
 	skillDirs, err := filepath.Glob(filepath.Join(root, "plugin", "skills", "*", "SKILL.md"))
 	if err != nil {
 		return nil, "", err
 	}
 	pluginSkills := map[string]bool{}
 	for _, p := range skillDirs {
-		pluginSkills[filepath.Base(filepath.Dir(p))] = true
+		name := filepath.Base(filepath.Dir(p))
+		pluginSkills[name] = true
+		if skillName(parsed[p]) != name {
+			errors = append(errors, fmt.Sprintf("%s: expected front matter name %q", p, name))
+		}
 	}
 	routing, err := os.ReadFile(filepath.Join(root, "evaluation", "skill_routing", "routing_cases.tsv"))
 	if err != nil {
 		return nil, "", err
 	}
 	routed := map[string]bool{}
-	for _, line := range evalutil.SplitLines(string(routing)) {
+	prompts := map[string]int{}
+	for i, line := range evalutil.SplitLines(string(routing)) {
 		fields := strings.Split(line, "\t")
-		if len(fields) < 2 {
-			return nil, "", fmt.Errorf("routing_cases.tsv: no skill column: %q", line)
+		if len(fields) != 2 || strings.TrimSpace(fields[0]) == "" || fields[1] == "" {
+			return nil, "", fmt.Errorf("routing_cases.tsv: expected prompt and skill: %q", line)
 		}
+		prompt := strings.TrimSpace(fields[0])
+		if first := prompts[prompt]; first != 0 {
+			errors = append(errors, fmt.Sprintf("routing_cases.tsv:%d: duplicate prompt from line %d", i+1, first))
+		}
+		prompts[prompt] = i + 1
 		routed[fields[1]] = true
 	}
 	taskFiles, err := filepath.Glob(filepath.Join(root, "evaluation", "ablation", "tasks", "*", "task.json"))

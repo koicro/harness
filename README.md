@@ -44,7 +44,7 @@ cd /path/to/project && claude --plugin-dir "$plugin_dir"
 
 ## 評価結果と限界
 
-配布設定は 0.8.1 です。0.8.0 で導入した[検証範囲と回数を作業者が判断する方針](AGENT_HARNESS_DESIGN.md#claude-code-向けアダプター)を維持し、0.8.1 では不具合を再現できないときの修正条件と、推定で決められる範囲を明確にしました。仕様復元では、入力に応じて[実装差分](plugin/skills/spec-reconstruction/references/DIFF.md)と[インタフェース](plugin/skills/spec-reconstruction/references/INTERFACE.md)の手順を読み分けます。
+配布設定は 0.8.2 です。調査・設計・レビューだけの依頼では永続的な変更を残さず、必須検査の結果が最終版にも当てはまるかを確認します。仕様復元で既存の編集と今回の変更を分ける場合は、着手前に[実装差分の抽出手順](plugin/skills/spec-reconstruction/references/DIFF.md)を確認してください。
 
 以下の旧版の測定値から、現行版や個別 Skill の改善幅は判断できません。
 
@@ -62,9 +62,9 @@ cd /path/to/project && claude --plugin-dir "$plugin_dir"
 
 ```sh
 go -C evaluation run ./check_docs
-go -C evaluation vet ./internal/... ./ablation ./evolution ./task_board ./check_docs ./extract_diff ./judgment
-go -C evaluation test ./internal/... ./ablation ./evolution ./task_board ./check_docs ./extract_diff ./judgment
+go -C evaluation vet ./internal/... ./ablation ./evolution ./task_board ./check_docs ./extract_diff ./judgment ./skill_routing
+go -C evaluation test ./internal/... ./ablation ./evolution ./task_board ./check_docs ./extract_diff ./judgment ./skill_routing
 go -C evaluation/ablation run . selftest
 ```
 
-1つ目はローカルリンクと評価対象の対応、2つ目と3つ目は評価の道具（Go）と配布する差分抽出スクリプト、4つ目は比較評価の課題の言語の規則と機械採点の動作を確認します。task_board のテストは Chrome があるときだけブラウザを動かします。継続進化型の評価の採点の検証には Rust も必要で、手順は [evolution の README](evaluation/evolution/README.md#使い方) にあります。判断の決まりの評価の課題の自己検査には Rust と Go 1.27 以上が必要で、手順は [judgment の README](evaluation/judgment/README.md#使い方) にあります。モデルによる採点や起動確認には別途 Claude Code が必要です。再評価時は対象コミット、プラグイン版、実行日、モデル、CLI 版、試行数を結果に添えます。
+1つ目はローカルリンク、配布設定と共通ルールの同期、評価対象の対応、2つ目と3つ目は評価の道具（Go）と配布する差分抽出スクリプト、4つ目は比較評価の課題の言語の規則と機械採点の動作を確認します。task_board のテストは Chrome があるときだけブラウザを動かします。継続進化型の評価の採点の検証には Rust も必要で、手順は [evolution の README](evaluation/evolution/README.md#使い方) にあります。判断の決まりの評価の課題の自己検査には Rust と Go 1.27 以上が必要で、手順は [judgment の README](evaluation/judgment/README.md#使い方) にあります。モデルによる採点や起動確認には別途 Claude Code が必要です。再評価時は対象コミット、プラグイン版、実行日、モデル、CLI 版、試行数を結果に添えます。

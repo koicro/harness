@@ -5,7 +5,7 @@
 //	go build -o /path/to/extract_diff /path/to/extract_diff.go
 //	/path/to/extract_diff BASE [--target REV] [--path FILE]... [--include FILE]... [--context N]
 //
-// 標準出力は復元役に渡る。除外や差分なしの通知は標準エラーに書く。
+// --snapshot の出力はメイン側で保持し、確認済みの差分だけを復元役に渡す。除外や差分なしの通知は標準エラーに書く。
 package main
 
 import (
@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -41,7 +42,7 @@ var (
 	}
 )
 
-const usageLine = "usage: " + prog + " [-h] [--target TARGET] [--path PATH] [--include INCLUDE] [--context CONTEXT] base"
+const usageLine = "usage: " + prog + " [-h] [--target TARGET] [--path PATH] [--include INCLUDE] [--context CONTEXT] (base | --snapshot)"
 
 const help = usageLine + `
 
@@ -52,6 +53,7 @@ positional arguments:
 
 options:
   -h, --help         show this help message and exit
+  --snapshot         print a Git tree ID for selected working files (no base or target)
   --target TARGET    Git target revision (default: working tree)
   --path PATH        in-scope source file
   --include INCLUDE  additional in-scope file
@@ -139,7 +141,7 @@ func repr(s string) string {
 
 // repoPath はリポジトリのルートからの相対パスを正規化する（Python の PurePosixPath と同じ）。
 func repoPath(value string) (string, bool) {
-	if strings.HasPrefix(value, "/") {
+	if !filepath.IsLocal(value) || strings.HasPrefix(value, "/") {
 		return "", false
 	}
 	var parts []string
@@ -189,7 +191,14 @@ func excluded(file string) bool {
 type gitError struct{ code int }
 
 func git(dir string, allowed []int, args ...string) []byte {
+	return gitWithIndex(dir, "", allowed, args...)
+}
+
+func gitWithIndex(dir, index string, allowed []int, args ...string) []byte {
 	cmd := exec.Command("git", args...)
+	if index != "" {
+		cmd.Env = append(os.Environ(), "GIT_INDEX_FILE="+index)
+	}
 	cmd.Dir = dir
 	cmd.Stderr = os.Stderr
 	out, err := cmd.Output()
@@ -214,7 +223,39 @@ func pathspecs(file string) []string {
 	return []string{":(top,literal)" + file, ":(top,literal,exclude)" + file + "/"}
 }
 
+// snapshot は対象ファイルだけのツリーを作る。実際のインデックス、参照、作業ツリーは更新しない。
+func snapshot(root string, paths []string) []byte {
+	dir, err := os.MkdirTemp("", "extract-diff-index-")
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		panic(exit{1})
+	}
+	defer os.RemoveAll(dir)
+	index := filepath.Join(dir, "index")
+	gitWithIndex(root, index, []int{0}, "read-tree", "--empty")
+	for _, file := range paths {
+		info, err := os.Lstat(filepath.Join(root, file))
+		if os.IsNotExist(err) {
+			continue // 追加前、または削除後
+		}
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			panic(exit{1})
+		}
+		if !info.Mode().IsRegular() {
+			usageError("snapshot requires a regular file: " + repr(file))
+		}
+		listed := git(root, []int{0}, "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", ":(top,literal)"+file)
+		if !bytes.Equal(listed, []byte(file+"\x00")) {
+			usageError("ignored or ambiguous path: " + repr(file))
+		}
+		gitWithIndex(root, index, []int{0}, "update-index", "--add", "--", file)
+	}
+	return gitWithIndex(root, index, []int{0}, "write-tree")
+}
+
 type options struct {
+	snapshot       bool
 	base, target   string
 	hasTarget      bool
 	paths, include []string
@@ -224,7 +265,7 @@ type options struct {
 // parseArgs は引数を読む（Python の argparse と同じく、長い名前の省略（--tar など）と --name=value も受け付ける）。
 func parseArgs(args []string) options {
 	opts := options{context: 3}
-	names := []string{"--context", "--help", "--include", "--path", "--target"}
+	names := []string{"--context", "--help", "--include", "--path", "--snapshot", "--target"}
 	hasBase := false
 	var extras []string // 余分な位置引数と不明なオプション（現れた順）
 	positional := func(arg string) {
@@ -275,6 +316,13 @@ func parseArgs(args []string) options {
 			fmt.Fprint(os.Stdout, help)
 			panic(exit{0})
 		}
+		if name == "--snapshot" {
+			if hasValue {
+				usageError("--snapshot takes no argument")
+			}
+			opts.snapshot = true
+			continue
+		}
 		if !hasValue {
 			if i+1 >= len(args) || (strings.HasPrefix(args[i+1], "-") && !isNumber(args[i+1])) {
 				usageError(fmt.Sprintf("argument %s: expected one argument", name))
@@ -303,7 +351,10 @@ func parseArgs(args []string) options {
 			opts.context = n
 		}
 	}
-	if !hasBase {
+	if opts.snapshot && (hasBase || opts.hasTarget) {
+		usageError("--snapshot cannot be combined with base or --target")
+	}
+	if !hasBase && !opts.snapshot {
 		usageError("the following arguments are required: base")
 	}
 	if len(extras) > 0 {
@@ -364,6 +415,7 @@ func run(args []string, stdout io.Writer) {
 	}
 
 	var patches [][]byte
+	var treeID []byte
 	func() {
 		defer func() {
 			if r := recover(); r != nil {
@@ -375,6 +427,10 @@ func run(args []string, stdout io.Writer) {
 			}
 		}()
 		root := string(bytes.TrimSuffix(git("", []int{0}, "rev-parse", "--show-toplevel"), []byte("\n")))
+		if opts.snapshot {
+			treeID = snapshot(root, paths)
+			return
+		}
 		revisions := []string{opts.base}
 		if opts.hasTarget {
 			revisions = append(revisions, opts.target)
@@ -406,6 +462,12 @@ func run(args []string, stdout io.Writer) {
 		}
 	}()
 
+	if opts.snapshot {
+		if _, err := stdout.Write(treeID); err != nil {
+			panic(exit{1})
+		}
+		return
+	}
 	empty := true
 	for _, patch := range patches {
 		empty = empty && len(patch) == 0
