@@ -1,0 +1,13 @@
+[package]
+name = "events"
+version = "0.3.0"
+edition = "2024"
+
+# 参照実装。採点の検証（selftest）にだけ使い、評価されるエージェントには渡さない。
+# feature を付けないと、退会した会員の氏名もそのまま名簿に載せる（方針の文言だけを見た読み方）。
+# hide は退会した会員の行を載せず、mark は氏名の代わりに「退会済み」と書く。
+[features]
+hide = []
+mark = []
+
+[dependencies]

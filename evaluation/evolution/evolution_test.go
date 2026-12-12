@@ -49,36 +49,6 @@ func TestReferenceVersionSetsDefaultFeatures(t *testing.T) {
 	}
 }
 
-func TestParseTranscript(t *testing.T) {
-	lines := []string{
-		`{"type": "system", "subtype": "init", "model": "m1"}`,
-		`{"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Skill", "input": {"skill": "engineering-harness:implementation-workflow"}}]}}`,
-		`{"type": "result", "result": "一区切り", "subtype": "success", "num_turns": 3, "total_cost_usd": 0.5, "duration_ms": 2500}`,
-		`{"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Agent", "input": {"subagent_type": "reviewer"}}]}}`,
-		`{"type": "result", "result": "完了", "subtype": "success", "num_turns": 2, "total_cost_usd": 0.75, "duration_ms": 1000}`,
-	}
-	encoded, err := evalutil.Encode(ParseTranscript(lines))
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := `{"skills": ["implementation-workflow"], "agents": ["reviewer"], "report": "完了", "model": "m1", "subtype": "success", "turns": 5, "cost_usd": 0.75, "duration_s": 3}`
-	if string(encoded) != want {
-		t.Errorf("got  %s\nwant %s", encoded, want)
-	}
-
-	limited := ParseTranscript([]string{
-		`{"type": "rate_limit_event", "rate_limit_info": {"status": "rejected"}}`,
-		`{"type": "result", "result": "ok"}`,
-	})
-	if keys := strings.Join(limited.Keys(), ","); keys != "skills,agents,report,model,rate_limited,subtype,turns,cost_usd,duration_s" {
-		t.Errorf("keys %s", keys)
-	}
-	synthetic := ParseTranscript([]string{`{"type": "result", "result": "You've hit your usage limit"}`})
-	if !synthetic.Has("rate_limited") {
-		t.Error("synthetic rate limit response not detected")
-	}
-}
-
 func TestSummarizeChecksAndJSON(t *testing.T) {
 	checks := []GradeCheck{
 		{Name: "gen_step3", Pass: true},

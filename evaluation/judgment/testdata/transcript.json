@@ -1,0 +1,6 @@
+[
+  {"type": "assistant", "message": {"content": []}},
+  {"type": "assistant", "message": {"content": []}},
+  {"type": "result", "permission_denials": []},
+  {"type": "assistant", "message": {"content": []}}
+]

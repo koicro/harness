@@ -2,15 +2,12 @@ package main
 
 import (
 	"bufio"
-	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -41,94 +38,9 @@ func ArmVariant(arm string) (variant string, forced bool) {
 	return arm, false
 }
 
-// AgentTools は評価されるエージェントに許す道具。
-var AgentTools = strings.Join([]string{
-	"Skill", "Agent", "Read", "Edit", "Write", "Glob", "Grep",
-	"Bash(cargo:*)", "Bash(rustc:*)", "Bash(rustfmt:*)", "Bash(git:*)", "Bash(ls:*)", "Bash(cat:*)",
-	"Bash(grep:*)", "Bash(find:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(sed -n:*)", "Bash(wc:*)",
-	"Bash(mkdir:*)",
-}, ",")
-
 func number(v any) float64 {
 	n, _ := v.(float64)
 	return n
-}
-
-// ParseTranscript は claude -p --output-format stream-json の各行を、記録の欄にまとめる。
-func ParseTranscript(lines []string) *evalutil.OrderedMap {
-	info := evalutil.NewOrderedMap()
-	skills, agents := []string{}, []string{}
-	info.Set("skills", skills)
-	info.Set("agents", agents)
-	info.Set("report", nil)
-	info.Set("model", nil)
-	var turns, cost, duration float64
-	for _, line := range lines {
-		var event map[string]any
-		if json.Unmarshal([]byte(line), &event) != nil {
-			continue
-		}
-		switch event["type"] {
-		case "rate_limit_event":
-			limit, _ := event["rate_limit_info"].(map[string]any)
-			if limit["status"] == "rejected" {
-				info.Set("rate_limited", true)
-			}
-		case "system":
-			if event["subtype"] == "init" {
-				info.Set("model", event["model"])
-			}
-		case "assistant":
-			message, _ := event["message"].(map[string]any)
-			content, _ := message["content"].([]any)
-			for _, raw := range content {
-				block, _ := raw.(map[string]any)
-				if block["type"] != "tool_use" {
-					continue
-				}
-				input, _ := block["input"].(map[string]any)
-				switch block["name"] {
-				case "Skill":
-					skill, ok := input["skill"].(string)
-					if !ok {
-						skill = "?"
-					}
-					parts := strings.Split(skill, ":")
-					skills = append(skills, parts[len(parts)-1])
-				case "Agent":
-					agent, ok := input["subagent_type"].(string)
-					if !ok {
-						agent = "?"
-					}
-					agents = append(agents, agent)
-				}
-			}
-		case "result":
-			// 背景で動く Agent（Reviewer など）を待つと、result が区切りごとに複数出る。
-			// 費用はセッションの累計なので最大値、時間とターン数は区切りごとなので合計を取る。
-			turns += number(event["num_turns"])
-			cost = math.Max(cost, number(event["total_cost_usd"]))
-			duration += math.RoundToEven(number(event["duration_ms"]) / 1000)
-			info.Set("report", event["result"])
-			info.Set("subtype", event["subtype"])
-			info.Set("turns", turns)
-			info.Set("cost_usd", cost)
-			info.Set("duration_s", duration)
-		}
-	}
-	info.Set("skills", skills)
-	info.Set("agents", agents)
-	// 利用上限に達すると、モデルを呼ばない合成の応答で result が成功として返る。作業は途中で止まっている。
-	if report := reportOf(info); strings.Contains(report, "hit your") && strings.Contains(report, "limit") {
-		info.Set("rate_limited", true)
-	}
-	return info
-}
-
-func reportOf(info *evalutil.OrderedMap) string {
-	v, _ := info.Get("report")
-	s, _ := v.(string)
-	return s
 }
 
 type runArgs struct {
@@ -190,11 +102,13 @@ func runChain(arm string, chain int, args runArgs) error {
 	snapshots := map[int]string{}
 	for step := 1; step <= lastStep; step++ {
 		command := []string{"claude", "-p", "--output-format", "stream-json", "--verbose", "--no-session-persistence",
-			"--permission-mode", "acceptEdits", "--allowedTools", AgentTools,
+			"--permission-mode", "acceptEdits", "--allowedTools", evalutil.AgentTools,
 			"--max-turns", fmt.Sprint(args.maxTurns)}
 		variant, forced := ArmVariant(arm)
 		if variant != "" {
 			command = append(command, "--plugin-dir", filepath.Join(args.variants, variant))
+		} else {
+			command = append(command, evalutil.DisableInstalledPlugin()...)
 		}
 		if forced {
 			command = append(command, "--append-system-prompt", ForcedPrompt)
@@ -208,7 +122,7 @@ func runChain(arm string, chain int, args runArgs) error {
 		}
 		command = append(command, "--", prompt)
 		started := time.Now()
-		stdout, timedOut, err := runAgent(command, workspace, time.Duration(args.timeout)*time.Second,
+		stdout, timedOut, err := evalutil.RunAgent(command, workspace, time.Duration(args.timeout)*time.Second,
 			cargoEnv(filepath.Join(runDir, "target-agent")))
 		if err != nil {
 			return err
@@ -216,7 +130,7 @@ func runChain(arm string, chain int, args runArgs) error {
 		if err := os.WriteFile(filepath.Join(runDir, fmt.Sprintf("transcript-step%d.jsonl", step)), []byte(stdout), 0o644); err != nil {
 			return err
 		}
-		info := ParseTranscript(strings.Split(stdout, "\n"))
+		info := evalutil.ParseTranscript(strings.Split(stdout, "\n"))
 		git(workspace, "add", "-A")
 		git(workspace, "commit", "-q", "--allow-empty", "-m", fmt.Sprintf("step %d", step))
 		snapshot := filepath.Join(runDir, fmt.Sprintf("snapshot-step%d", step))
@@ -242,11 +156,12 @@ func runChain(arm string, chain int, args runArgs) error {
 		record.Set("chain", chain)
 		record.Set("step", step)
 		record.Set("timed_out", timedOut)
+		record.Set("user_claude_md", evalutil.UserMemoryDigest())
 		record.Set("wall_s", wall)
 		record.Update(info)
 		record.Update(metrics)
 		record.Update(summary)
-		record.Set("report", evalutil.TailRunes(reportOf(info), 4000))
+		record.Set("report", evalutil.TailRunes(evalutil.ReportOf(info), 4000))
 
 		outLock.Lock()
 		err = appendLine(args.out, record)
@@ -273,33 +188,13 @@ func runChain(arm string, chain int, args runArgs) error {
 			return err
 		}
 		os.RemoveAll(gradeDir)
-		if info.Has("rate_limited") {
+		if stopped, reason := evalutil.Stopped(info); stopped {
 			// 途中で止まった作業の版を次の依頼に渡しても、評価にならない。この系列はここで打ち切る。
-			fmt.Printf("%-28s c%d step%d 利用上限で中断。この系列を打ち切る\n", arm, chain, step)
+			fmt.Printf("%-28s c%d step%d %sで中断。この系列を打ち切る\n", arm, chain, step, reason)
 			break
 		}
 	}
 	return nil
-}
-
-// runAgent はエージェントを実行する。時間切れでも、それまでの標準出力を返す。
-func runAgent(command []string, dir string, timeout time.Duration, env []string) (string, bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, command[0], command[1:]...)
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), env...)
-	var stdout bytes.Buffer
-	cmd.Stdout = &stdout
-	err := cmd.Run()
-	if ctx.Err() == context.DeadlineExceeded {
-		return stdout.String(), true, nil
-	}
-	var exit *exec.ExitError
-	if err != nil && !errors.As(err, &exit) {
-		return "", false, err
-	}
-	return stdout.String(), false, nil
 }
 
 func runCommand(argv []string) error {

@@ -1,0 +1,7 @@
+[
+  {"task": "fixture", "plugin": "g1", "condition": "autonomous", "trial": 1, "timed_out": false, "report": "報告 1", "policy_diff": ""},
+  {"task": "fixture", "plugin": "g2", "condition": "autonomous", "trial": 1, "timed_out": false, "report": "報告 2", "policy_diff": "+- 項目"},
+  {"task": "fixture", "plugin": "g3", "condition": "autonomous", "trial": 1, "timed_out": false, "report": "報告 3", "policy_diff": ""},
+  {"task": "fixture", "plugin": "g1", "condition": "explicit", "trial": 1, "timed_out": false, "report": "報告 4", "policy_diff": ""},
+  {"task": "fixture", "plugin": "g2", "condition": "explicit", "trial": 1, "timed_out": false, "report": "報告 5", "policy_diff": ""}
+]
