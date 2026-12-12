@@ -15,6 +15,6 @@ jobs:
           cache: false
       - run: python3 evaluation/check_docs.py
       # 課題の hidden/ にある Go のテストは単独でコンパイルできないため、./... ではなくパッケージを指定する。
-      - run: go -C evaluation vet ./internal/... ./ablation ./evolution
-      - run: go -C evaluation test ./internal/... ./ablation ./evolution
+      - run: go -C evaluation vet ./internal/... ./ablation ./evolution ./task_board
+      - run: go -C evaluation test ./internal/... ./ablation ./evolution ./task_board
       - run: go -C evaluation/ablation run . selftest

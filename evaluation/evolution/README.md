@@ -90,7 +90,7 @@ forced と none の差は Skill の内容がもたらしうる効果、full と 
 
 ## 使い方
 
-Go 1.22 以上、Rust（cargo、clippy、rustfmt）と Git を使い、`evaluation/evolution` で実行する。道具は 2026-12-12 まで Python（`run.py`、`mutants.py`）で書かれていた。それまでの結果はその版で採取した。Go 版と Python 版の出力の比較は、shop の `selftest` で一致を確かめた（残りは確認中）。
+Go 1.24 以上、Rust（cargo、clippy、rustfmt）と Git を使い、`evaluation/evolution` で実行する。道具は 2026-12-12 まで Python（`run.py`、`mutants.py`）で書かれていた。それまでの結果はその版で採取した。Go 版の `selftest` と `mutants` は、3課題とも Python 版と同じ出力になることを確かめた。
 
 ```bash
 go run . selftest --task ledger --work /tmp/evo-selftest
