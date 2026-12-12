@@ -26,6 +26,21 @@ const ForcedPrompt = "このセッションでは engineering-harness プラグ�
 	"必要な Skill（codebase-analysis、software-design、code-quality-engineering、debugging、" +
 	"implementation-review）を使う。"
 
+// ArmVariant は群が使うプラグインの版と、Skill の使用を指示するかを返す。
+// none は版なし、forced は full に指示を足し、forced-<版> はその版に指示を足す。
+func ArmVariant(arm string) (variant string, forced bool) {
+	switch {
+	case arm == "none":
+		return "", false
+	case arm == "forced":
+		return "full", true
+	}
+	if v, ok := strings.CutPrefix(arm, "forced-"); ok {
+		return v, true
+	}
+	return arm, false
+}
+
 // AgentTools は評価されるエージェントに許す道具。
 var AgentTools = strings.Join([]string{
 	"Skill", "Agent", "Read", "Edit", "Write", "Glob", "Grep",
@@ -177,14 +192,11 @@ func runChain(arm string, chain int, args runArgs) error {
 		command := []string{"claude", "-p", "--output-format", "stream-json", "--verbose", "--no-session-persistence",
 			"--permission-mode", "acceptEdits", "--allowedTools", AgentTools,
 			"--max-turns", fmt.Sprint(args.maxTurns)}
-		if arm != "none" {
-			variant := arm
-			if arm == "forced" {
-				variant = "full"
-			}
+		variant, forced := ArmVariant(arm)
+		if variant != "" {
 			command = append(command, "--plugin-dir", filepath.Join(args.variants, variant))
 		}
-		if arm == "forced" {
+		if forced {
 			command = append(command, "--append-system-prompt", ForcedPrompt)
 		}
 		if args.model != "" {

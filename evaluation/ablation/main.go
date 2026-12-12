@@ -7,7 +7,7 @@
 //	go run . run --variants DIR --arms full,none,... --trials N --out FILE --runs DIR
 //	    課題を実行して採点し、結果を JSONL に追記する。--tasks で課題を絞れる。
 //	go run . variants PLUGIN OUT
-//	    Skill を1つずつ外したプラグインの版を作る。
+//	    Skill を1つずつ外した版と、手順の節を判断の基準に置き換えた版（criteria-only）を作る。
 //	go run . summarize FILE...
 //	    run の結果を、課題と版ごとの合格数の表にする。
 //	go run . compare-diff

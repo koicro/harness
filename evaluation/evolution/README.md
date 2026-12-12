@@ -85,6 +85,7 @@ POLICY.md から一意に導けることだけである（2つの妥当な読み
 | none | プラグインなし |
 | full | プラグインあり。Skill を使うかはモデルが決める（実際の使われ方） |
 | forced | プラグインあり。Skill を使って作業する常時の指示をシステムプロンプトに足す（評価のためだけの群で、プラグインは変えない） |
+| criteria-only、forced-criteria-only | 詳細設計の手順の節を判断の基準に置き換えた版（[ablation の variants](../ablation/README.md#criteria-only-の狙い) が作る）。forced- を付けると forced と同じ指示を足す。forced-&lt;版&gt; はほかの版にも使える |
 
 forced と none の差は Skill の内容がもたらしうる効果、full と forced の差はモデル自身の起動判断の影響を表す。
 

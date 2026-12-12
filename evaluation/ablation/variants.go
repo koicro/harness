@@ -59,10 +59,10 @@ func RemoveSkill(root, skill string) error {
 	})
 }
 
-// BuildVariants は out に full と minus-<skill> の版を作り、その名前を返す。
+// BuildVariants は out に full、criteria-only、minus-<skill> の版を作り、その名前を返す。
 // none（プラグインなし）はディレクトリを作らない。
 func BuildVariants(plugin, out string) ([]string, error) {
-	names := []string{"full"}
+	names := []string{"full", CriteriaOnly}
 	for _, r := range References {
 		names = append(names, "minus-"+r.Skill)
 	}
@@ -74,7 +74,12 @@ func BuildVariants(plugin, out string) ([]string, error) {
 		if err := CopyTree(plugin, target); err != nil {
 			return nil, err
 		}
-		if name != "full" {
+		switch {
+		case name == CriteriaOnly:
+			if err := ApplyCriteriaOnly(target, CriteriaDir); err != nil {
+				return nil, err
+			}
+		case name != "full":
 			if err := RemoveSkill(target, strings.TrimPrefix(name, "minus-")); err != nil {
 				return nil, err
 			}
