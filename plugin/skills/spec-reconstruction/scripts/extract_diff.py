@@ -6,13 +6,14 @@ import subprocess
 import sys
 
 
-SOURCE_SUFFIXES = {".py", ".rs", ".ts", ".rb"}
-EXCLUDED_DIRECTORIES = {"__tests__", "test", "tests", "spec", "specs", "docs", "logs"}
+SOURCE_SUFFIXES = {".go", ".py", ".rs", ".ts", ".rb"}
+EXCLUDED_DIRECTORIES = {"__tests__", "test", "tests", "testdata", "spec", "specs", "docs", "logs"}
 EXCLUDED_FILENAMES = (
     "test_*.py",
     "*_test.py",
     "conftest.py",
     "*_test.rs",
+    "*_test.go",
     "*.test.*",
     "*.spec.*",
     "*_spec.rb",
