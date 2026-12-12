@@ -183,11 +183,3 @@ func TestRunWithStubAgent(t *testing.T) {
 		}
 	}
 }
-
-func TestPySeparators(t *testing.T) {
-	got := string(pySeparators([]byte(`{"a":[1,2],"b":"x, y: \"z\",:","c":{"d":null}}`)))
-	want := `{"a": [1, 2], "b": "x, y: \"z\",:", "c": {"d": null}}`
-	if got != want {
-		t.Errorf("got %s, want %s", got, want)
-	}
-}

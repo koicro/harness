@@ -43,7 +43,7 @@ Skill を外すときは入口と詳細設計の両方を取り除く。入口�
 
 Go の課題では、評価されるエージェントに許すコマンドが `python3`・`python` に代わって `go`・`gofmt` になる。採点には `go_only` が自動で加わり、エージェントが Go 以外の言語のソースを足したり書き換えたりすると不合格になる。テストは `go test ./...` で実行する。規則に沿った最小の例が [testdata/tasks/go-clamp](testdata/tasks/go-clamp/) にあり、`go test .` が採点の流れをこの例で確かめる。
 
-`evaluation/ablation` で `go test ./...` は実行しない。課題の `hidden/` にある Go のテストは、単独ではコンパイルできないためである。
+Go のモジュールは `evaluation/go.mod` で、評価の道具に共通の部品は `evaluation/internal/evalutil` にある。`go test ./...` は実行せず、`go test .` のようにパッケージを指定する。課題の `hidden/` にある Go のテストは、単独ではコンパイルできないためである。
 
 採点の種類は次のとおり。
 

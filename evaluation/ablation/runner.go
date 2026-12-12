@@ -7,6 +7,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/koicro/harness/evaluation/internal/evalutil"
 	"math"
 	"os"
 	"os/exec"
@@ -112,59 +113,6 @@ type runArgs struct {
 
 var outLock sync.Mutex
 
-// orderedRecord は JSONL の1行。キーの順序と区切りの空白を Python 版の記録（json.dumps）とそろえる。
-type orderedRecord []struct {
-	key   string
-	value any
-}
-
-func (r orderedRecord) encode() ([]byte, error) {
-	var b bytes.Buffer
-	b.WriteByte('{')
-	for i, field := range r {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		b.WriteString(jsonString(field.key))
-		b.WriteByte(':')
-		enc := json.NewEncoder(&b)
-		enc.SetEscapeHTML(false)
-		if err := enc.Encode(field.value); err != nil {
-			return nil, err
-		}
-		b.Truncate(b.Len() - 1)
-	}
-	b.WriteByte('}')
-	return pySeparators(b.Bytes()), nil
-}
-
-// pySeparators は詰めて書いた JSON の区切りを、Python の json.dumps と同じ ", " と ": " にする。
-func pySeparators(compact []byte) []byte {
-	var out bytes.Buffer
-	inString, escaped := false, false
-	for _, c := range compact {
-		out.WriteByte(c)
-		switch {
-		case escaped:
-			escaped = false
-		case inString && c == '\\':
-			escaped = true
-		case c == '"':
-			inString = !inString
-		case !inString && (c == ',' || c == ':'):
-			out.WriteByte(' ')
-		}
-	}
-	return out.Bytes()
-}
-
-func (r *orderedRecord) add(key string, value any) {
-	*r = append(*r, struct {
-		key   string
-		value any
-	}{key, value})
-}
-
 func runJob(task, arm string, trial int, args runArgs) {
 	t := mustLoad(task)
 	runDir := filepath.Join(args.runs, task, arm, fmt.Sprintf("trial-%d", trial))
@@ -215,27 +163,27 @@ func runJob(task, arm string, trial int, args runArgs) {
 	if info.Report != nil {
 		reportTail = tailRunes(*info.Report, 4000)
 	}
-	var record orderedRecord
-	record.add("task", task)
-	record.add("skill", t.Skill)
-	record.add("language", t.Language)
-	record.add("arm", arm)
-	record.add("trial", trial)
-	record.add("timed_out", timedOut)
-	record.add("wall_s", math.RoundToEven(time.Since(started).Seconds()))
-	record.add("skills", info.Skills)
-	record.add("agents", info.Agents)
-	record.add("report", reportTail)
-	record.add("model", info.Model)
+	record := evalutil.NewOrderedMap()
+	record.Set("task", task)
+	record.Set("skill", t.Skill)
+	record.Set("language", t.Language)
+	record.Set("arm", arm)
+	record.Set("trial", trial)
+	record.Set("timed_out", timedOut)
+	record.Set("wall_s", math.RoundToEven(time.Since(started).Seconds()))
+	record.Set("skills", info.Skills)
+	record.Set("agents", info.Agents)
+	record.Set("report", reportTail)
+	record.Set("model", info.Model)
 	if info.HasResult {
-		record.add("subtype", info.Subtype)
-		record.add("turns", info.Turns)
-		record.add("cost_usd", info.CostUSD)
-		record.add("duration_s", info.DurationS)
+		record.Set("subtype", info.Subtype)
+		record.Set("turns", info.Turns)
+		record.Set("cost_usd", info.CostUSD)
+		record.Set("duration_s", info.DurationS)
 	}
-	record.add("checks", checks)
-	record.add("pass", pass)
-	line, err := record.encode()
+	record.Set("checks", checks)
+	record.Set("pass", pass)
+	line, err := evalutil.Encode(record)
 	if err != nil {
 		panic(err)
 	}
@@ -258,21 +206,6 @@ func runJob(task, arm string, trial int, args runArgs) {
 	}
 	fmt.Printf("%-16s %-32s t%d pass=%s %s skills=%s %ds\n", task, arm, trial, pyBool(pass),
 		strings.Join(marks, " "), pyList(info.Skills), int(math.RoundToEven(time.Since(started).Seconds())))
-}
-
-func pyBool(b bool) string {
-	if b {
-		return "True"
-	}
-	return "False"
-}
-
-func pyList(items []string) string {
-	quoted := make([]string, len(items))
-	for i, s := range items {
-		quoted[i] = "'" + s + "'"
-	}
-	return "[" + strings.Join(quoted, ", ") + "]"
 }
 
 func runCommand(argv []string) error {

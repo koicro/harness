@@ -26,21 +26,6 @@ var (
 	goEnv = []string{"GOTOOLCHAIN=local", "GOPROXY=off", "GOWORK=off", "GOFLAGS=-mod=mod"}
 )
 
-func tail(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	return s[len(s)-n:]
-}
-
-func tailRunes(s string, n int) string {
-	r := []rune(s)
-	if len(r) <= n {
-		return s
-	}
-	return string(r[len(r)-n:])
-}
-
 // runTests は課題の言語でテストを実行し、すべて成功したかを返す。
 func runTests(language, dir string, pythonArgs ...string) (bool, string) {
 	var r Result
@@ -173,32 +158,6 @@ func checkVerdict(task string, t Task, c Check, workspace, report string) []Chec
 		detail = "verdict=" + got
 	}
 	return []CheckResult{{"verdict", got != "" && got == c.Expected, detail}}
-}
-
-func truthy(v any) bool {
-	switch x := v.(type) {
-	case nil:
-		return false
-	case bool:
-		return x
-	case float64:
-		return x != 0
-	case string:
-		return x != ""
-	case []any:
-		return len(x) > 0
-	case map[string]any:
-		return len(x) > 0
-	}
-	return true
-}
-
-func jsonString(s string) string {
-	var b bytes.Buffer
-	enc := json.NewEncoder(&b)
-	enc.SetEscapeHTML(false)
-	enc.Encode(s)
-	return strings.TrimRight(b.String(), "\n")
 }
 
 // JudgePrompt は判定役に渡す依頼文を作る。

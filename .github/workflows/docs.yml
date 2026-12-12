@@ -11,9 +11,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version-file: evaluation/ablation/go.mod
+          go-version-file: evaluation/go.mod
           cache: false
       - run: python3 evaluation/check_docs.py
-      - run: go -C evaluation/ablation vet .
-      - run: go -C evaluation/ablation test .
+      # 課題の hidden/ にある Go のテストは単独でコンパイルできないため、./... ではなくパッケージを指定する。
+      - run: go -C evaluation vet ./internal/... ./ablation ./evolution
+      - run: go -C evaluation test ./internal/... ./ablation ./evolution
       - run: go -C evaluation/ablation run . selftest

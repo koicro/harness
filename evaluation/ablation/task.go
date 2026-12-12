@@ -1,19 +1,14 @@
 package main
 
 import (
-	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
-	"time"
 )
 
 // Task は tasks/<名前>/task.json の内容。
@@ -145,96 +140,6 @@ func ChecksFor(t Task) []Check {
 	return checks
 }
 
-// Result はコマンドの実行結果。
-type Result struct {
-	Stdout, Stderr string
-	Code           int
-	TimedOut       bool
-}
-
-// Sh はコマンドを実行する。標準入力は空にする。終了コードが 0 以外でもエラーにはしない。
-func Sh(args []string, dir string, timeout time.Duration, env ...string) (Result, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
-	cmd.Dir = dir
-	if len(env) > 0 {
-		cmd.Env = append(os.Environ(), env...)
-	}
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	err := cmd.Run()
-	r := Result{Stdout: stdout.String(), Stderr: stderr.String()}
-	if ctx.Err() == context.DeadlineExceeded {
-		r.TimedOut = true
-		return r, nil
-	}
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
-		r.Code = exit.ExitCode()
-		return r, nil
-	}
-	return r, err
-}
-
-func mustSh(args []string, dir string) string {
-	r, err := Sh(args, dir, 5*time.Minute)
-	if err == nil && r.Code != 0 {
-		err = fmt.Errorf("%v: exit %d: %s", args, r.Code, r.Stderr)
-	}
-	if err != nil {
-		panic(err)
-	}
-	return r.Stdout
-}
-
-// CopyTree は src 以下を dst に写す。既存のファイルは上書きする。skip に当たる名前は飛ばす。
-func CopyTree(src, dst string, skip ...string) error {
-	return filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		for _, name := range skip {
-			if d.Name() == name && path != src {
-				if d.IsDir() {
-					return filepath.SkipDir
-				}
-				return nil
-			}
-		}
-		rel, _ := filepath.Rel(src, path)
-		target := filepath.Join(dst, rel)
-		if d.IsDir() {
-			return os.MkdirAll(target, 0o755)
-		}
-		return copyFile(path, target)
-	})
-}
-
-func copyFile(src, dst string) error {
-	info, err := os.Stat(src)
-	if err != nil {
-		return err
-	}
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-		return err
-	}
-	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, info.Mode().Perm())
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
-		return err
-	}
-	return out.Close()
-}
-
 // Prepare は課題の workspace を git リポジトリとして用意する。change/ があれば2つ目のコミットにする。
 func Prepare(task, target string) {
 	if _, err := os.Stat(target); err == nil {
@@ -258,9 +163,4 @@ func Prepare(task, target string) {
 		mustSh([]string{"git", "add", "-A"}, target)
 		mustSh([]string{"git", "commit", "-q", "-m", "change"}, target)
 	}
-}
-
-func exists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
 }

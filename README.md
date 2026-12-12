@@ -59,8 +59,9 @@ cd /path/to/project && claude --plugin-dir "$plugin_dir"
 
 ```sh
 python3 evaluation/check_docs.py
-go -C evaluation/ablation test .
+go -C evaluation vet ./internal/... ./ablation ./evolution
+go -C evaluation test ./internal/... ./ablation ./evolution
 go -C evaluation/ablation run . selftest
 ```
 
-1つ目はローカルリンクと評価対象の対応、2つ目は比較評価の道具、3つ目は課題の言語の規則と機械採点の動作を確認します。モデルによる採点や起動確認には別途 Claude Code が必要です。再評価時は対象コミット、プラグイン版、実行日、モデル、CLI 版、試行数を結果に添えます。
+1つ目はローカルリンクと評価対象の対応、2つ目と3つ目は評価の道具（Go）、4つ目は比較評価の課題の言語の規則と機械採点の動作を確認します。継続進化型の評価の採点の検証には Rust も必要で、手順は [evolution の README](evaluation/evolution/README.md#使い方) にあります。モデルによる採点や起動確認には別途 Claude Code が必要です。再評価時は対象コミット、プラグイン版、実行日、モデル、CLI 版、試行数を結果に添えます。
