@@ -74,8 +74,8 @@ POLICY.md から一意に導けることだけである（2つの妥当な読み
 - `tasks/<課題>/hidden/` 隠しテスト、データ生成プログラム、固定データ（エージェントには渡さない）
 - `tasks/<課題>/reference/` 参照実装。feature で各依頼までの版になる（採点の検証にだけ使う）
 - `tasks/<課題>/task.json` 依頼の数、データ生成、参照実装の feature
-- `run.py` 採点の検証（`selftest`）と連続実行（`run`）
-- `mutants.py` 参照実装に典型的な誤りを入れ、狙った依頼の隠しテストが検出することを確かめる
+- [main.go](main.go) ほか（Go）: 採点の検証（`selftest`）、連続実行（`run`）、記録の再採点（`regrade`）、変異体の検出（`mutants`）。使い方は main.go の冒頭にある
+- `mutants_data.go` 変異体の定義。参照実装に典型的な誤りを入れ、狙った依頼の隠しテストが検出することを確かめる
 - `results/` 実行結果（JSONL）
 
 ## 群
@@ -90,25 +90,27 @@ forced と none の差は Skill の内容がもたらしうる効果、full と 
 
 ## 使い方
 
+Go 1.24 以上、Rust（cargo、clippy、rustfmt）と Git を使い、`evaluation/evolution` で実行する。道具は 2026-12-12 まで Python（`run.py`、`mutants.py`）で書かれていた。それまでの結果はその版で採取した。Go 版の `selftest` と `mutants` は、3課題とも Python 版と同じ出力になることを確かめた。
+
 ```bash
-python3 run.py selftest --task ledger --work /tmp/evo-selftest
+go run . selftest --task ledger --work /tmp/evo-selftest
 ```
 
 ```bash
-python3 mutants.py ledger /tmp/evo-mutants
+go run . mutants ledger /tmp/evo-mutants
 ```
 
 ```bash
-python3 ../ablation/variants.py ../../plugin /tmp/variants
+go -C ../ablation run . variants "$PWD/../../plugin" /tmp/variants
 ```
 
 ```bash
-python3 run.py run --task ledger --variants /tmp/variants --arms none,full,forced --chains 1 --out /tmp/ledger.jsonl --runs /tmp/evo-runs
+go run . run --task ledger --variants /tmp/variants --arms none,full,forced --chains 1 --out /tmp/ledger.jsonl --runs /tmp/evo-runs
 ```
 
 `selftest` は、参照実装の依頼 K までの版が依頼 1..K に合格すること、依頼 K の隠しテストが依頼 K−1 までの版
 （K=1 は種）で失敗すること、移行テスト用のデータを前の版で作れることを確かめる。
-`mutants.py` の変異体は shop 5種、ledger 10種、social 13種（相互作用を1つ忘れた実装）で、すべて狙った依頼の隠しテストで検出される。
+`mutants` の変異体は shop 5種、ledger 10種、social 13種（相互作用を1つ忘れた実装）で、すべて狙った依頼の隠しテストで検出される。
 
 ## 結果
 
@@ -254,7 +256,7 @@ ledger の費用は約 2 倍（6.40 → 12.18 USD）になったが、判定は�
    落としていた。
 
 評価側の不具合（修正済み）: 利用上限に達すると `claude -p` はモデルを呼ばない合成の応答を「成功」として返すため、
-途中で止まった作業がそのまま採点され、次の依頼に渡っていた。`run.py` は利用上限による中断（rate_limit_event の
+途中で止まった作業がそのまま採点され、次の依頼に渡っていた。実行の道具（当時の `run.py`）は利用上限による中断（rate_limit_event の
 rejected、または上限の応答）を検出して記録し、その系列を打ち切るようにした。
 
 
@@ -395,7 +397,7 @@ rejected、または上限の応答）を検出して記録し、その系列を
   ログに文字列で書かれていることを求めていたが、依頼が求めるのは「書く金額をすべて10進文字列にする」ことで、
   取消イベントに新しい請求額を持たせるかどうかは設計次第である。返金額だけを記録する実装（Sonnet の
   0.3.1 の再実行）が不合格になっていた。ログの行の形式（ARCHITECTURE.md）から必ず書かれる単価と結果の
-  金額だけを求めるよう直した。緩める変更なので、これまでの合格は変わらない。`selftest` と `mutants.py`
+  金額だけを求めるよう直した。緩める変更なので、これまでの合格は変わらない。`selftest` と当時の `mutants.py`
   （検出漏れ 0）で確かめた。
 - **背景で動く Reviewer を待つと result イベントが区切りごとに出るため、forced の時間とターン数を
   最後の区切りの分しか数えていなかった。** 時間とターン数は合計、費用は累計の最大値を取るよう直した。
@@ -427,6 +429,6 @@ rejected、または上限の応答）を検出して記録し、その系列を
    依頼数を増やす、仕様の衝突や曖昧さを入れる、より小さいモデルで測る、などで難しくする必要がある。
 3. 変異体検出率の 97% と 94% の差は1系列ずつの値で、偶然の範囲を出ない。
 
-採点の妥当性: `selftest` に加え、`mutants.py` で参照実装に典型的な誤り（浮動小数点の請求額、
+採点の妥当性: `selftest` に加え、変異体の検査（当時の `mutants.py`、現在の `mutants`）で参照実装に典型的な誤り（浮動小数点の請求額、
 u64 の桁あふれ、取り寄せの補充を最初の不足で打ち切る、一部取消を先の倉庫から戻す、取消の
 移動記録漏れ）を1つずつ入れ、いずれも狙った依頼の隠しテストで検出されることを確かめた。

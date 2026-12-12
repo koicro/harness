@@ -25,13 +25,18 @@ Codex CLI 0.174.0-alpha.17 で両方に gpt-6-luna、medium、workspace-write �
 
 ## 提出物を再検査する
 
-Playwright が使える Python とローカルの Chrome で、リポジトリのルートから実行する。なしでは保管カードの操作検査が失敗する。
+Go 1.24 以上とローカルの Chrome で、`evaluation` から実行する。なしでは保管カードの操作検査が失敗する（`Archived card lacks one or more required actions`）。Chrome は PATH から探し、`--chrome` で実行ファイルを指定できる。
 
 ```sh
-base=evaluation/task_board
+cd evaluation
+go build -o /tmp/task-board-check ./task_board
 for arm in control harness; do
-  python3 "$base/check.py" "$base/$arm/original"
-  python3 "$base/check.py" "$base/$arm/changed" --changed
-  python3 "$base/check.py" "$base/$arm/changed" --upgrade-from "$base/$arm/original"
+  /tmp/task-board-check "task_board/$arm/original"
+  /tmp/task-board-check --changed "task_board/$arm/changed"
+  /tmp/task-board-check --upgrade-from "task_board/$arm/original" "task_board/$arm/changed"
 done
 ```
+
+検査の道具は 2026-12-12 まで Python と Playwright（`check.py`）で書かれていた。上の結果はその版で採取した。Go 版（[main.go](main.go)、[locator.go](locator.go)）は Chrome DevTools Protocol を直接使い、Playwright の locator のうち検査に使う部分（表示中の判定、文字列による絞り込み、操作前の待機、複数の要素に当たったときの失敗、期待の再試行）を再現している。Chrome 158 で両方の版を実行し、4つの提出物について3つの検査条件の6通りで同じ判定（なしは保管カードの操作の欠落で不合格、ありは合格）になることを確かめた。
+
+**既知の問題: 再読み込みの直後に、まれにデータが消える。** 検査はデータを残したまま2回ページを読み込み直す。その直後に `file://` の localStorage が空になり、カードの件数の検査で失敗することがある。どちらの提出物も保存は同期的に行っている。2026-12-12 に同じ Chrome で「あり・追加版」を25回ずつ検査すると、Python 版は4回、Go 版は3回この形で失敗した。CPU に負荷があると起きやすく、再読み込みの前に 300 ms 待っても25回中1回は起きた。原因は特定できていない。この形の失敗（`expected to have count` で実際は 0）が出たら、同じ条件で再実行して判定する。`go test` で提出物を検査するテストは、この揺れのため `TASK_BOARD_SUBMISSIONS=1` のときだけ実行する。

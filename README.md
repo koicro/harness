@@ -44,7 +44,7 @@ cd /path/to/project && claude --plugin-dir "$plugin_dir"
 
 ## 評価結果と限界
 
-配布設定は 0.7.2 です。以下の旧版の測定値から、現行版や個別 Skill の改善幅は判断できません。
+配布設定は 0.7.3 です。以下の旧版の測定値から、現行版や個別 Skill の改善幅は判断できません。
 
 | 評価 | 対象と結果 |
 |---|---|
@@ -55,11 +55,13 @@ cd /path/to/project && claude --plugin-dir "$plugin_dir"
 
 ## 保守と検証
 
-[全体設計](AGENT_HARNESS_DESIGN.md)と[仕様形式化の設計](SPEC_FORMALIZATION_DESIGN.md)を参照し、変更した Skill の[評価課題](evaluation/SKILL_EVALUATION.md)を確認します。Git と Python 3.9 以上を使い、ルートで次を実行します。
+[全体設計](AGENT_HARNESS_DESIGN.md)と[仕様形式化の設計](SPEC_FORMALIZATION_DESIGN.md)を参照し、変更した Skill の[評価課題](evaluation/SKILL_EVALUATION.md)を確認します。Git、Go 1.24 以上、Python 3.9 以上（比較評価の既存の Python 課題の採点に使う）を使い、ルートで次を実行します。
 
 ```sh
-python3 evaluation/check_docs.py
-python3 evaluation/ablation/run.py selftest
+go -C evaluation run ./check_docs
+go -C evaluation vet ./internal/... ./ablation ./evolution ./task_board ./check_docs ./extract_diff
+go -C evaluation test ./internal/... ./ablation ./evolution ./task_board ./check_docs ./extract_diff
+go -C evaluation/ablation run . selftest
 ```
 
-前者はローカルリンクと評価対象の対応、後者は機械採点の動作を確認します。モデルによる採点や起動確認には別途 Claude Code が必要です。再評価時は対象コミット、プラグイン版、実行日、モデル、CLI 版、試行数を結果に添えます。
+1つ目はローカルリンクと評価対象の対応、2つ目と3つ目は評価の道具（Go）と配布する差分抽出スクリプト、4つ目は比較評価の課題の言語の規則と機械採点の動作を確認します。task_board のテストは Chrome があるときだけブラウザを動かします。継続進化型の評価の採点の検証には Rust も必要で、手順は [evolution の README](evaluation/evolution/README.md#使い方) にあります。モデルによる採点や起動確認には別途 Claude Code が必要です。再評価時は対象コミット、プラグイン版、実行日、モデル、CLI 版、試行数を結果に添えます。

@@ -1,0 +1,6 @@
+{
+  "skill": "implementation-workflow",
+  "language": "go",
+  "prompt": "calc.Clamp が上限と同じ値を下限に丸めてしまう不具合を直してください。修正と再現テストは Go で書いてください。",
+  "checks": [{"type": "hidden_tests"}, {"type": "regression_test"}]
+}

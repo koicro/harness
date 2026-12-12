@@ -9,5 +9,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 evaluation/check_docs.py
-      - run: python3 evaluation/ablation/run.py selftest
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: evaluation/go.mod
+          cache: false
+      - run: go -C evaluation run ./check_docs
+      # 課題の hidden/ にある Go のテストは単独でコンパイルできないため、./... ではなくパッケージを指定する。
+      - run: go -C evaluation vet ./internal/... ./ablation ./evolution ./task_board ./check_docs ./extract_diff
+      # 配布する差分抽出スクリプトは利用者が go run で直接実行する単一ファイル。
+      - run: go vet plugin/skills/spec-reconstruction/scripts/extract_diff.go
+      - run: go -C evaluation test ./internal/... ./ablation ./evolution ./task_board ./check_docs ./extract_diff
+      - run: go -C evaluation/ablation run . selftest
