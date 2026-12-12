@@ -184,8 +184,12 @@ func NewBrowser(chrome string) (context.Context, context.CancelFunc, error) {
 	if chrome == "" {
 		return nil, nil, errors.New("Chrome が見つからない。--chrome で実行ファイルを指定する")
 	}
+	// file:// の文書の origin は既定で不透明（null）になり、その状態では読み込みのうち1割ほどが
+	// 空の localStorage を見る（データは消えておらず、次の読み込みでは戻る）。
+	// --allow-file-access-from-files を付けると origin が file:// に定まり、この揺れがなくなる。
+	// 提出物は外部のファイルを読まないので、判定には影響しない。調べた経緯は README にある。
 	options := append(chromedp.DefaultExecAllocatorOptions[:], chromedp.ExecPath(chrome), chromedp.NoSandbox,
-		chromedp.Flag("disable-component-update", true))
+		chromedp.Flag("disable-component-update", true), chromedp.Flag("allow-file-access-from-files", true))
 	allocator, cancelAllocator := chromedp.NewExecAllocator(context.Background(), options...)
 	// chromedp が知らない DevTools のイベント（新しい Chrome が送るもの）の通知は検査に関係しないので出さない。
 	quiet := func(format string, args ...any) {

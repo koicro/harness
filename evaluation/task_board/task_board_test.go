@@ -108,12 +108,37 @@ func TestLocatorSemantics(t *testing.T) {
 	}
 }
 
-// TestSubmissions は記録した提出物を検査する。再読み込みの直後に localStorage が空になることが
-// まれにあり（元の Python 版と同じ）、結果が揺れるため、TASK_BOARD_SUBMISSIONS=1 のときだけ実行する。
-func TestSubmissions(t *testing.T) {
-	if os.Getenv("TASK_BOARD_SUBMISSIONS") != "1" {
-		t.Skip("TASK_BOARD_SUBMISSIONS=1 で実行する")
+// TestReloadKeepsLocalStorage は、file:// のページを読み込み直しても localStorage が見えることを確かめる。
+// NewBrowser が --allow-file-access-from-files を付けないと、読み込みの1割ほどで空になり、このテストが落ちる。
+func TestReloadKeepsLocalStorage(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "index.html")
+	page := `<!doctype html><script>document.title = localStorage.getItem("k") || "EMPTY"</script>`
+	if err := os.WriteFile(path, []byte(page), 0o644); err != nil {
+		t.Fatal(err)
 	}
+	tab, cancel := chromedp.NewContext(browserForTest(t))
+	defer cancel()
+	if err := chromedp.Run(tab, chromedp.Navigate(fileURL(path)), chromedp.Evaluate(`localStorage.setItem("k", "kept")`, nil)); err != nil {
+		t.Fatal(err)
+	}
+	empty := 0
+	const loads = 40
+	for i := 0; i < loads; i++ {
+		var title string
+		if err := chromedp.Run(tab, chromedp.Reload(), chromedp.Title(&title)); err != nil {
+			t.Fatal(err)
+		}
+		if title != "kept" {
+			empty++
+		}
+	}
+	if empty > 0 {
+		t.Errorf("localStorage was empty on %d of %d reloads", empty, loads)
+	}
+}
+
+// TestSubmissions は記録した提出物を検査する。
+func TestSubmissions(t *testing.T) {
 	for _, arm := range []string{"control", "harness"} {
 		for _, opts := range []Options{
 			{Workspace: filepath.Join(arm, "original")},
