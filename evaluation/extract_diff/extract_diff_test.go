@@ -187,3 +187,76 @@ func TestDiscardedStderr(t *testing.T) {
 		}
 	}
 }
+
+// 同一ファイルの利用者の編集を残したまま、着手時からの差だけを復元対象にする。
+func TestSnapshotSeparatesExistingChanges(t *testing.T) {
+	repo := fixture(t)
+	git := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = repo
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v: %v: %s", args, err, out)
+		}
+		return string(out)
+	}
+	git("add", "pkg/a.go")
+	index := git("ls-files", "--stage")
+	write := func(file, content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(repo, file), []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before := "package pkg\nconst limit = 2\nconst period = 10\n"
+	write("pkg/a.go", before)
+	paths := []string{"--path", "pkg/a.go", "--path", "pkg/new.go", "--path", "pkg/a_test.go", "--path", "pkg/added.go"}
+	snapshot := func() string {
+		t.Helper()
+		r := run(t, repo, append([]string{"--snapshot"}, paths...)...)
+		if r.code != 0 || !strings.Contains(r.stderr, "pkg/a_test.go") {
+			t.Fatalf("%+v", r)
+		}
+		return strings.TrimSpace(r.stdout)
+	}
+	base := snapshot()
+	write("pkg/a.go", strings.Replace(before, "10", "20", 1))
+	write("pkg/new.go", "package pkg\n\nfunc H() {}\n")
+	write("pkg/added.go", "package pkg\n")
+	target := snapshot()
+	got := run(t, repo, append([]string{base, "--target", target, "--context", "0"}, paths...)...)
+	if got.code != 0 || !strings.Contains(got.stdout, "+const period = 20") || !strings.Contains(got.stdout, "-func G()") || !strings.Contains(got.stdout, "+++ b/pkg/added.go") || strings.Contains(got.stdout, "+const limit") || strings.Contains(got.stdout, "pkg/a_test.go") {
+		t.Fatalf("%+v", got)
+	}
+	if index != git("ls-files", "--stage") {
+		t.Fatal("snapshot changed the real index")
+	}
+	// 再抽出はその後の編集に左右されない。
+	write("pkg/a.go", "package pkg\n")
+	again := run(t, repo, append([]string{base, "--target", target, "--context", "0"}, paths...)...)
+	if again != got {
+		t.Errorf("fixed diff changed: %+v", again)
+	}
+	if same := run(t, repo, base, "--target", base, "--path", "pkg/a.go"); same.code != 2 || same.stdout != "" {
+		t.Errorf("unchanged: %+v", same)
+	}
+}
+
+func TestSnapshotRejectsUnsafeInputs(t *testing.T) {
+	repo := fixture(t)
+	for name, content := range map[string]string{".gitignore": "local.go\n", "local.go": "package local\n"} {
+		if err := os.WriteFile(filepath.Join(repo, name), []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, args := range [][]string{
+		{"--path", "local.go"}, {"--include", "pkg"}, {"--path", "pkg/a_test.go"},
+		{"HEAD", "--path", "pkg/a.go"}, {"--target", "HEAD", "--path", "pkg/a.go"},
+	} {
+		got := run(t, repo, append([]string{"--snapshot"}, args...)...)
+		if got.code != 2 || got.stdout != "" {
+			t.Errorf("%v: %+v", args, got)
+		}
+	}
+}

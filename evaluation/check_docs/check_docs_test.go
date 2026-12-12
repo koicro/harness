@@ -2,8 +2,13 @@ package main
 
 import (
 	"bytes"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/koicro/harness/evaluation/internal/skills"
 )
 
 func TestMarkdownLinesSkipsFences(t *testing.T) {
@@ -69,5 +74,50 @@ func TestRepository(t *testing.T) {
 	}
 	if !strings.HasSuffix(strings.TrimSpace(stdout.String()), "Skills OK") {
 		t.Errorf("unexpected output %q", stdout.String())
+	}
+}
+
+// 配布ディレクトリを一時リポジトリに複製し、リンク先が存在する場合の同期不良も検出する。
+func TestPluginDrift(t *testing.T) {
+	root := t.TempDir()
+	if out, err := exec.Command("git", "init", "-q", root).CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v %s", err, out)
+	}
+	if err := os.CopyFS(filepath.Join(root, "plugin"), os.DirFS(filepath.Join(defaultRoot(), "plugin"))); err != nil {
+		t.Fatal(err)
+	}
+	write := func(name, s string) {
+		t.Helper()
+		path := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(s), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var cases string
+	for _, skill := range skills.References {
+		cases += skill.Skill + "\t" + skill.Skill + "\n"
+		write("evaluation/ablation/tasks/"+skill.Skill+"/task.json", `{"skill":"`+skill.Skill+`"}`)
+	}
+	const routing = "evaluation/skill_routing/routing_cases.tsv"
+	write(routing, cases)
+	if problems, _, err := Check(root); err != nil || len(problems) > 0 {
+		t.Fatalf("before: %v %v", problems, err)
+	}
+	write("plugin/plugin.json", `{"version":"broken"}`)
+	write("plugin/hooks/verification-rules.md", "5. drift\n")
+	write("plugin/skills/debugging/SKILL.md", "---\nname: wrong\n---\n")
+	write("plugin/skills/spec-reconstruction/SKILL.md", "---\nname: spec-reconstruction\n---\n")
+	write(routing, cases+"debugging\tunknown\n")
+	problems, _, err := Check(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"versions differ", "COMMON_RULES.md", "front matter name", "unreachable DIFF.md", "duplicate prompt", "unknown={'unknown'}"} {
+		if !strings.Contains(strings.Join(problems, "\n"), want) {
+			t.Errorf("missing %q in %v", want, problems)
+		}
 	}
 }
