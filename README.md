@@ -1,0 +1,65 @@
+# Engineering Harness
+
+Codex と Claude Code で、既存コードの調査から実装・検証・レビューまでを支援するプラグインです。既存コードから確認した事実と、変更に適用する品質基準を分けて記録します。
+
+## クイックスタート
+
+このリポジトリのルートディレクトリで、利用する環境に対応するコマンドを実行します。配布するのは [plugin/](plugin/) です。評価課題と採点表は作業対象にコピーしません。
+
+### Codex
+
+`codex plugin` が使える CLI でローカルのマーケットプレイスを登録します。
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add engineering-harness@engineering-harness-local
+```
+
+対象プロジェクトで新しいセッションを開き、例えば「`$codebase-analysis` を使い、読み取り失敗後に再試行できるか、呼び出し元とテストから調べて」と依頼します。
+
+### Claude Code
+
+次のコマンドで、このセッションにだけプラグインを読み込みます。移動先は対象プロジェクトに置き換えてください。
+
+```sh
+plugin_dir="$PWD/plugin"
+cd /path/to/project && claude --plugin-dir "$plugin_dir"
+```
+
+`/engineering-harness:implementation-review` に続けて対象差分と期待する動作を指定します。セッション開始時に[検証の決まり](plugin/hooks/verification-rules.md)も読み込まれます。
+
+## 依頼に合う Skill を選ぶ
+
+| 依頼 | Skill | 主な成果物 |
+|---|---|---|
+| 既存の契約と依存先を調べる | [codebase-analysis](plugin/skills/codebase-analysis/SKILL.md) | 根拠と未確認事項 |
+| 責務やインタフェースを決める | [software-design](plugin/skills/software-design/SKILL.md) | 設計案と判断理由 |
+| 命名や分割の妥当性を検討する | [code-quality-engineering](plugin/skills/code-quality-engineering/SKILL.md) | 改善案 |
+| 機能を追加・修正する | [implementation-workflow](plugin/skills/implementation-workflow/SKILL.md) | 差分と検証結果 |
+| 修正前に原因を調べる | [debugging](plugin/skills/debugging/SKILL.md) | 再現条件と原因の根拠 |
+| 変更を判定する | [implementation-review](plugin/skills/implementation-review/SKILL.md) | 判定と指摘 |
+| 差分や公開仕様から別のエージェントに振る舞いを復元させる | [spec-reconstruction](plugin/skills/spec-reconstruction/SKILL.md) | 合意済み仕様との照合結果 |
+
+実装者自身によるレビューは自己検証として記録します。仕様復元では[復元役のアクセス制限](plugin/references/SPEC_RECONSTRUCTION.md#復元役のアクセス制限)を確認できない場合、独立した評価を保留します。
+
+## 評価結果と限界
+
+配布設定は 0.6.0 です。以下の旧版の測定値から、現行版や個別 Skill の改善幅は判断できません。
+
+| 評価 | 対象と結果 |
+|---|---|
+| [起動条件](evaluation/skill_routing/results.md) | Claude Code、0.3.0 で当時の10問を各2回実行し20回一致。仕様復元は対象外 |
+| [継続的な変更](evaluation/evolution/README.md) | 0.3.0〜0.4.1。Sonnet の social 課題で自前テスト数と変異体検出率が改善。隠しテストでの正しさに一貫した改善は確認できず |
+| [個別除外](evaluation/ablation/README.md) | 旧7課題はプラグインなしでも全問合格。個別除外の本実行は未実施 |
+| [仕様形式化](evaluation/spec_formalization/README.md) | 要求を形式仕様へ変換する過程の比較。実装からの仕様復元は[別の課題](evaluation/SKILL_EVALUATION.md#spec-reconstruction)で扱う |
+
+## 保守と検証
+
+[全体設計](AGENT_HARNESS_DESIGN.md)と[仕様形式化の設計](SPEC_FORMALIZATION_DESIGN.md)を参照し、変更した Skill の[評価課題](evaluation/SKILL_EVALUATION.md)を確認します。Git と Python 3.9 以上を使い、ルートで次を実行します。
+
+```sh
+python3 evaluation/check_docs.py
+python3 evaluation/ablation/run.py selftest
+```
+
+前者はローカルリンクと評価対象の対応、後者は機械採点の動作を確認します。モデルによる採点や起動確認には別途 Claude Code が必要です。再評価時は対象コミット、プラグイン版、実行日、モデル、CLI 版、試行数を結果に添えます。

@@ -218,7 +218,15 @@ def selftest():
                 line.append(f"visible={'pass' if ok else 'fail'}(expected {'pass' if expected else 'fail'})")
                 failures += ok != expected
         for check in load(task)["checks"]:
-            if check["type"] in ("judge", "verdict"):
+            if check["type"] == "verdict":
+                for verdict in ("合格", "要修正", "保留", ""):
+                    report = f"判定：{verdict}"
+                    passed = check_verdict(task, check, None, report)[0]["pass"]
+                    if passed != (verdict == check["expected"]):
+                        line.append(f"unexpected verdict result: {report}")
+                        failures += 1
+                continue
+            if check["type"] == "judge":
                 continue
             with tempfile.TemporaryDirectory() as directory:
                 workspace = Path(directory) / "ws"

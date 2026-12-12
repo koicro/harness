@@ -8,3 +8,4 @@ read_buffer の呼び出し元と、失敗時に守るべき契約を調べて	c
 src/report.py の build_summary 関数を、振る舞いを変えずにリファクタリングして読みやすくして	implementation-workflow
 重複している入力検証の処理を1つに共通化して	implementation-workflow
 自分で書いた差分を、引き渡す前に品質面でセルフチェックしたい	code-quality-engineering
+snow.py の公開インタフェースだけを別のエージェントに渡して仕様を復元し、合意済みの仕様と照合して	spec-reconstruction

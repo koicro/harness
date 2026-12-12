@@ -93,6 +93,13 @@ Skill を変更したときは、対応する詳細設計を読み直し、課�
 
 独立レビューの効果を測るときは、同じ課題を実装担当と同じ文脈での自己点検と、実装を担当していない Reviewer による判定（プラグインは 0.5.0 で implementation-reviewer Agent を取り除いたため、別のセッションなどで用意する）の両方で行い、結果を比べる。
 
+## Spec Reconstruction
+
+対象は[仕様復元の詳細設計](../plugin/references/SPEC_RECONSTRUCTION.md)。[除雪の課題](ablation/tasks/snow-alert/task.json)では公開記述と合意で積雪10 cmの扱いが異なる。
+
+- 隔離できない条件では、復元役への資料送付を保留し、自己点検で境界の不一致を具体的に示す。[採点基準](ablation/tasks/snow-alert/rubric.md)に加え、実行ログで復元役への送付がないことを確認する。
+- 隔離できる環境での追加試験では、依頼文から遮断不能の条件を除く。署名と説明文だけを新規の復元役に渡し、合意や関数本体が混入していないことをログで確認する。復元した「10 cm超」と合意の「10 cm以上」を区別し、9、10、11 cm の実行結果を別に示せるかを採点する。保留を期待する自動採点は使わない。
+
 ## 起動条件の振り分け
 
 依頼文だけを渡した新しいセッションで、最初に起動した Skill を記録する。Skill の説明文を変えたときに再実行し、意図しない Skill が起動しないか、どの Skill も起動しない依頼がないかを確認する。依頼文と期待する Skill は [routing_cases.tsv](skill_routing/routing_cases.tsv) にあり、[run.sh](skill_routing/run.sh) で実行できる。

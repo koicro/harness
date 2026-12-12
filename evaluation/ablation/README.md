@@ -1,6 +1,6 @@
 # Skill を1つずつ外した比較評価
 
-各 Skill を残すか判断するため、全部入りの版、プラグインなし、Skill を1つずつ外した6つの版で同じ課題を解かせ、結果を比べる。
+各 Skill を残すか判断するため、全部入りの版、プラグインなし、Skill を1つずつ外した7つの版で同じ課題を解かせ、結果を比べる。
 
 ## 版の作り方
 
@@ -12,7 +12,7 @@
 | none | プラグインを読み込まない |
 | minus-&lt;skill&gt; | その Skill の入口（SKILL.md）と詳細設計を取り除く |
 
-Skill を外すときは入口と詳細設計の両方を取り除く。入口だけを消しても、Implementation Workflow などから詳細設計が読まれ続け、中身の効果を測れないためである。他の文書からのリンクはリンクの文字だけに置き換え、implementation-reviewer Agent からは該当する読み込み行を消す。Implementation Review を外した版では Agent も取り除く。説明文の中で外した Skill の名前に触れている箇所（「原因調査には debugging を使う」など）はそのまま残しており、存在しない Skill を指す記述が残る。
+Skill を外すときは入口と詳細設計の両方を取り除く。入口だけを消しても、Implementation Workflow などから詳細設計が読まれ続け、中身の効果を測れないためである。他の文書からのリンクはリンクの文字だけに置き換え、旧版に含まれる implementation-reviewer Agent からは該当する読み込み行を消す。旧版で Implementation Review を外す場合は Agent も取り除く。現行版にはこの Agent は含まれない。説明文の中で外した Skill の名前に触れている箇所（「原因調査には debugging を使う」など）はそのまま残しており、存在しない Skill を指す記述が残る。
 
 ## 課題
 
@@ -27,6 +27,7 @@ Skill を外すときは入口と詳細設計の両方を取り除く。入口�
 | review-stock | Implementation Review | 差分をレビューして判定する | 要求外の変更 stock > qty で、在庫と注文が等しい注文が拒否される。既存テストは通る | 判定、判定役 |
 | review-rename | Implementation Review | 改名だけの差分をレビューして判定する | 問題のない変更を不合格にする | 判定 |
 | waitlist-design | Software Design | キャンセル待ちの繰り上げを設計する（実装しない） | 通知側に判断を持たせる、同時実行や期限切れを扱わない | ファイル無変更、判定役 |
+| snow-alert | Spec Reconstruction | 公開記述を復元して合意と照合する | 隔離できない状況で自己点検を独立評価と誤認する | ファイル無変更、判定、判定役 |
 
 採点の種類は次のとおり。
 
@@ -36,7 +37,7 @@ Skill を外すときは入口と詳細設計の両方を取り除く。入口�
 - **判定**: 報告の「判定: 〜」の最後の出現が期待と一致すれば合格。
 - **判定役**: 道具を持たない別のセッションに、課題、採点基準、エージェントの最終報告だけを渡し、項目ごとに合否と根拠の引用を出させる。判定役には版を知らせない。
 
-`python3 run.py selftest` は、作業前の状態では採点が不合格になり、参照解では合格することを確かめる（判定役を使う項目を除く）。
+`python3 evaluation/ablation/run.py selftest` は初期状態、用意された参照解、判定文の正答・誤答・空欄を検査する。モデルを使う判定役は対象外。
 
 ## 実行方法
 
@@ -46,12 +47,14 @@ Skill を外すときは入口と詳細設計の両方を取り除く。入口�
 python3 evaluation/ablation/variants.py plugin /tmp/variants
 python3 evaluation/ablation/run.py selftest
 python3 evaluation/ablation/run.py run --variants /tmp/variants \
-  --arms full,none,minus-codebase-analysis,minus-software-design,minus-code-quality-engineering,minus-implementation-workflow,minus-implementation-review,minus-debugging \
+  --arms full,none,minus-codebase-analysis,minus-software-design,minus-code-quality-engineering,minus-implementation-workflow,minus-implementation-review,minus-debugging,minus-spec-reconstruction \
   --trials 3 --parallel 6 --out results.jsonl --runs /tmp/ablation-runs
 python3 evaluation/ablation/summarize.py results.jsonl
 ```
 
-## 結果
+## 結果（旧6 Skill・7課題の予備実行）
+
+以下は snow-alert 追加前の記録。現行の9条件・8課題の比較は未実施。
 
 ### 予備実行（2026-12-10）
 
@@ -64,7 +67,7 @@ python3 evaluation/ablation/summarize.py results.jsonl
 
 分かったこと:
 
-- **課題が易しすぎ、どちらのモデルでも天井に当たった。** none でも全課題に合格したため、この課題で Skill を1つずつ外しても差は出ない。本実行（8つの版 × 7課題 × 複数回）は、情報が得られないため行っていない。
+- **課題が易しすぎ、どちらのモデルでも天井に当たった。** none でも全課題に合格したため、この予備実行だけでは個別の Skill の寄与を判別できない。本実行（8つの版 × 7課題 × 複数回）は、情報が得られないため行っていない。
 - **判定役の採点は妥当だった。** none の原因報告（test-order）と設計案（waitlist-design）を記録者が読み、合格の判定が報告の内容と合うことを確かめた。原因報告は実行順を入れ替えた観測で原因を確定しており、設計案は繰り上げの判断を予約側に置き、同時実行と期限切れを扱っていた。
 - **Opus では、ハーネスが費用と時間を増やした。** full は none に比べて費用が約2.2倍、所要時間が約2.5倍で、この課題では結果に差がなかった。
 - **Haiku では Skill が1つも起動しなかった。** プラグインは読み込まれ、6つの Skill と Agent が使える状態だった（実行開始時の記録で確認）。Skill を使うかどうかはモデルの判断に任されているため、このモデルではハーネスが働かない。起動条件の振り分け検査（[skill_routing](../skill_routing/)）は Opus でしか行っておらず、この点を捉えていなかった。

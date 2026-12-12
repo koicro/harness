@@ -23,6 +23,7 @@ REFERENCES = {
     "code-quality-engineering": "CODE_QUALITY_ENGINEERING.md",
     "implementation-workflow": "IMPLEMENTATION_WORKFLOW.md",
     "implementation-review": "IMPLEMENTATION_REVIEW.md",
+    "spec-reconstruction": "SPEC_RECONSTRUCTION.md",
     "debugging": "DEBUGGING.md",
 }
 REVIEWER_AGENT = Path("agents/implementation-reviewer.md")
