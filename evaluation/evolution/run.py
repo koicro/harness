@@ -16,7 +16,7 @@
   none           プラグインなし
   full           プラグインあり。Skill を使うかはモデルが決める
   forced         プラグインあり。Skill を使って作業するよう、システムプロンプトに常時の指示を足す
-  minus-<skill>  その Skill を外したプラグイン（variants.py が作る）
+  minus-<skill>  その Skill を外したプラグイン（evaluation/ablation の variants が作る）
 
 採点:
   hidden_stepK   依頼 K の隠しテスト（tests/ に写して cargo test --test で実行）。

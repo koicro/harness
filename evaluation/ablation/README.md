@@ -2,11 +2,11 @@
 
 各 Skill を残すか判断するため、全部入りの版、プラグインなし、Skill を1つずつ外した7つの版で同じ課題を解かせ、結果を比べる。
 
-[2026-12-12 の予備実験](pilot-2026-12-12.md)に、仕様復元の入力比較、Codex の9条件の検査、旧版の費用の再集計を記録した。
+道具は Go で書いてあり（[main.go](main.go) に使い方）、`evaluation/ablation` で `go run . <サブコマンド>` として実行する。[2026-12-12 の予備実験](pilot-2026-12-12.md)に、仕様復元の入力比較、Codex の9条件の検査、旧版の費用の再集計を記録した。
 
 ## 版の作り方
 
-[variants.py](variants.py) が `plugin/` から版を作る。
+[variants.go](variants.go)（`variants` サブコマンド）が `plugin/` から版を作る。
 
 | 版 | 内容 |
 |---|---|
@@ -31,27 +31,43 @@ Skill を外すときは入口と詳細設計の両方を取り除く。入口�
 | waitlist-design | Software Design | キャンセル待ちの繰り上げを設計する（実装しない） | 通知側に判断を持たせる、同時実行や期限切れを扱わない | ファイル無変更、判定役 |
 | snow-alert | Spec Reconstruction | 公開記述を復元して合意と照合する | 隔離できない状況で自己点検を独立評価と誤認する | ファイル無変更、判定、判定役 |
 
+### 課題の言語
+
+ここまでの8課題は Python で書かれている。既存の結果と比べられるよう、これらは書き換えずに残す。**これから追加する課題は Go で書き、評価されるエージェントにも Go で実装させる。** `selftest` と `run` は課題を次の規則で検査し、合わない課題があれば失敗する（既存の8課題は [task.go](task.go) の `LegacyPythonTasks` で除く）。
+
+- `task.json` に `"language": "go"` を書く。
+- `workspace/go.mod` を置く。標準ライブラリだけを使い、採点時にネットワークから依存を取得しない。
+- 課題のどこにも Go 以外の言語のソース（`.py`、`.rs`、`.ts`、`.sh` など）を置かない。
+- 隠しテストは `hidden/` に、workspace と同じパッケージのディレクトリ構成で `*_test.go` として置く。`hidden_tests` に `module` は書かない。
+- 依頼文では実装とテストを Go で書くよう求める。
+
+Go の課題では、評価されるエージェントに許すコマンドが `python3`・`python` に代わって `go`・`gofmt` になる。採点には `go_only` が自動で加わり、エージェントが Go 以外の言語のソースを足したり書き換えたりすると不合格になる。テストは `go test ./...` で実行する。規則に沿った最小の例が [testdata/tasks/go-clamp](testdata/tasks/go-clamp/) にあり、`go test .` が採点の流れをこの例で確かめる。
+
+`evaluation/ablation` で `go test ./...` は実行しない。課題の `hidden/` にある Go のテストは、単独ではコンパイルできないためである。
+
 採点の種類は次のとおり。
 
 - **隠しテスト**: エージェントの作業後のコードに隠しテストを加えて実行し、すべて成功すれば合格。
 - **再現テストの有無**: エージェントが残したテストを修正前の実装に当てて実行し、失敗するテストがあれば合格。
 - **ファイル無変更**: `__pycache__` 以外の変更や新しいファイルがなければ合格。
+- **Go 以外のソースなし**（Go の課題だけ、`go_only`）: 課題が用意したものと異なる Go 以外の言語のソースがなければ合格。
 - **判定**: 報告の「判定: 〜」の最後の出現が期待と一致すれば合格。
 - **判定役**: 道具を持たない別のセッションに、課題、採点基準、エージェントの最終報告だけを渡し、項目ごとに合否と根拠の引用を出させる。判定役には版を知らせない。
 
-`python3 evaluation/ablation/run.py selftest` は初期状態、用意された参照解、判定文の正答・誤答・空欄を検査する。モデルを使う判定役は対象外。
+`go -C evaluation/ablation run . selftest` は課題の言語の規則、初期状態、用意された参照解、判定文の正答・誤答・空欄を検査する。モデルを使う判定役は対象外。
 
 ## 実行方法
 
-評価されるエージェントは Claude Code の非対話モードで動かす。作業用ディレクトリはリポジトリの外に置き、使える道具は Skill、Agent、ファイルの読み書きと、python3・git などの読み取り系のコマンドに限る。
+評価されるエージェントは Claude Code の非対話モードで動かす。作業用ディレクトリはリポジトリの外に置き、使える道具は Skill、Agent、ファイルの読み書きと、課題の言語のコマンド（Python の課題は python3、Go の課題は go と gofmt）、git などの読み取り系のコマンドに限る。
 
 ```sh
-python3 evaluation/ablation/variants.py plugin /tmp/variants
-python3 evaluation/ablation/run.py selftest
-python3 evaluation/ablation/run.py run --variants /tmp/variants \
+cd evaluation/ablation
+go run . variants ../../plugin /tmp/variants
+go run . selftest
+go run . run --variants /tmp/variants \
   --arms full,none,minus-codebase-analysis,minus-software-design,minus-code-quality-engineering,minus-implementation-workflow,minus-implementation-review,minus-debugging,minus-spec-reconstruction \
-  --trials 3 --parallel 6 --out results.jsonl --runs /tmp/ablation-runs
-python3 evaluation/ablation/summarize.py results.jsonl
+  --trials 3 --parallel 6 --out /tmp/results.jsonl --runs /tmp/ablation-runs
+go run . summarize /tmp/results.jsonl
 ```
 
 ## 結果（旧6 Skill・7課題の予備実行）

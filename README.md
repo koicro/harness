@@ -55,11 +55,12 @@ cd /path/to/project && claude --plugin-dir "$plugin_dir"
 
 ## 保守と検証
 
-[全体設計](AGENT_HARNESS_DESIGN.md)と[仕様形式化の設計](SPEC_FORMALIZATION_DESIGN.md)を参照し、変更した Skill の[評価課題](evaluation/SKILL_EVALUATION.md)を確認します。Git と Python 3.9 以上を使い、ルートで次を実行します。
+[全体設計](AGENT_HARNESS_DESIGN.md)と[仕様形式化の設計](SPEC_FORMALIZATION_DESIGN.md)を参照し、変更した Skill の[評価課題](evaluation/SKILL_EVALUATION.md)を確認します。Git、Python 3.9 以上、Go 1.22 以上を使い、ルートで次を実行します。
 
 ```sh
 python3 evaluation/check_docs.py
-python3 evaluation/ablation/run.py selftest
+go -C evaluation/ablation test .
+go -C evaluation/ablation run . selftest
 ```
 
-前者はローカルリンクと評価対象の対応、後者は機械採点の動作を確認します。モデルによる採点や起動確認には別途 Claude Code が必要です。再評価時は対象コミット、プラグイン版、実行日、モデル、CLI 版、試行数を結果に添えます。
+1つ目はローカルリンクと評価対象の対応、2つ目は比較評価の道具、3つ目は課題の言語の規則と機械採点の動作を確認します。モデルによる採点や起動確認には別途 Claude Code が必要です。再評価時は対象コミット、プラグイン版、実行日、モデル、CLI 版、試行数を結果に添えます。

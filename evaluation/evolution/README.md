@@ -99,7 +99,7 @@ python3 mutants.py ledger /tmp/evo-mutants
 ```
 
 ```bash
-python3 ../ablation/variants.py ../../plugin /tmp/variants
+go -C ../ablation run . variants "$PWD/../../plugin" /tmp/variants
 ```
 
 ```bash

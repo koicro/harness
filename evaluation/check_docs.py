@@ -5,9 +5,19 @@ import subprocess
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from ablation.variants import REFERENCES
-
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def variant_references():
+    """evaluation/ablation/variants.go の References（Skill と詳細設計の組）を読む。"""
+    source = (ROOT / "evaluation/ablation/variants.go").read_text(encoding="utf-8")
+    block = re.search(r"var References = \[\]SkillReference\{(.*?)\n\}", source, re.S)
+    if not block:
+        raise SystemExit("evaluation/ablation/variants.go: References not found")
+    return dict(re.findall(r'\{"([^"]+)", "([^"]+)"\}', block[1]))
+
+
+REFERENCES = variant_references()
 
 
 def markdown(path):
