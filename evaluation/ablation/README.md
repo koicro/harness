@@ -13,8 +13,29 @@
 | full | プラグインそのもの |
 | none | プラグインを読み込まない |
 | minus-&lt;skill&gt; | その Skill の入口（SKILL.md）と詳細設計を取り除く |
+| criteria-only | 詳細設計の手順の節を、満たすべき状態の記述に置き換える。材料は [criteria_only](criteria_only/README.md) |
 
 Skill を外すときは入口と詳細設計の両方を取り除く。入口だけを消しても、Implementation Workflow などから詳細設計が読まれ続け、中身の効果を測れないためである。他の文書からのリンクはリンクの文字だけに置き換え、旧版に含まれる implementation-reviewer Agent からは該当する読み込み行を消す。旧版で Implementation Review を外す場合は Agent も取り除く。現行版にはこの Agent は含まれない。説明文の中で外した Skill の名前に触れている箇所（「原因調査には debugging を使う」など）はそのまま残しており、存在しない Skill を指す記述が残る。
+
+### criteria-only の狙い
+
+Skill に手順（How）を書くとエージェントの判断が狭まる、という仮説を確かめる。minus-&lt;skill&gt; は目的・基準・手順をまとめて外すため、手順だけの効果を区別できない。criteria-only は目的、判断の観点、完了の条件、理由、判断例を full と同じに保ち、手順の節だけを置き換える。仕様復元は手順を外すと答えが漏れる作業なので置き換えない。
+
+full と none の差が出る課題で比べる。旧7課題は none でも全問合格したため、まず [継続進化型の評価](../evolution/README.md)（social、Sonnet）を使う。この評価ではモデルが Skill をほとんど起動しなかったため、詳細設計の違いを測るには Skill の使用を指示した群どうし（forced と forced-criteria-only）を比べ、none を基準に置く。仮説が正しければ、forced-criteria-only は隠しテストの正しさが forced と同等以上で、費用と時間が少なくなる。比べる指標は、隠しテストの失敗、費用、時間、自前テスト数と変異体の見逃し。未実施。
+
+```sh
+cd evaluation/ablation && go run . variants ../../plugin /tmp/variants
+cd ../evolution && go run . run --task social --variants /tmp/variants \
+  --arms none,forced,forced-criteria-only --chains 5 --out /tmp/social-criteria.jsonl --runs /tmp/evo-runs
+```
+
+0.8.0 で検証の決まりを判断の基準に改めた効果は、これとは別に、同じ課題で 0.7.3 と 0.8.0 の full を比べて測った（結果は [evolution の README](../evolution/README.md#結果)）。criteria-only の材料は現行の詳細設計に合わせてあり、0.7.3 の `plugin/` を variants に渡すと失敗するため、0.7.3 は版の置き場に直接取り出して群の名前にする。
+
+```sh
+mkdir -p /tmp/variants/full-0.7.3 && git archive 21eee58:plugin | tar -x -C /tmp/variants/full-0.7.3
+cd evaluation/evolution && go run . run --task social --variants /tmp/variants \
+  --arms none,full-0.7.3,full --chains 5 --out /tmp/social-verification.jsonl --runs /tmp/evo-runs
+```
 
 ## 課題
 
