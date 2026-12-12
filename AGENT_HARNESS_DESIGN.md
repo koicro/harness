@@ -145,7 +145,7 @@ Implementation Workflow が変更全体を進行
 ```
 
 - 小さな局所変更では Software Design を独立工程として起動せず、判断が必要な場合だけ呼び出す。
-- コード変更を伴う依頼の入口は Implementation Workflow とする。Code Quality Engineering はその実装工程で適用し、単独では実装方法の相談やセルフチェックだけの依頼で起動する。
+- コード変更を伴う依頼の入口は Implementation Workflow とする。仕様を伏せた復元と修正をまとめて依頼された場合は、Spec Reconstruction で仕様と評価対象を固定し、修正に Implementation Workflow を使う。Code Quality Engineering はその実装工程で適用し、単独では実装方法の相談やセルフチェックだけの依頼で起動する。
 - Code Quality Engineering は実装時に適用し、Implementation Review は成果物を別途評価する。
 - Hooks / Tools はフォーマット、静的解析、テストなどを担当する。結果は Review の証拠として使う。
 - Review の指摘を直した場合、変更箇所と関連する回帰リスクを再確認する。
