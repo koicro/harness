@@ -56,6 +56,13 @@ def pathspecs(path):
     return f":(top,literal){path}", f":(top,literal,exclude){path}/"
 
 
+def notify(parser, message):
+    # 標準出力は復元役に渡る。標準エラーが閉じていると print は標準出力へ書くので、通知できないときは何も出力せずに失敗させる。
+    if sys.stderr is None:
+        parser.exit(1)
+    print(f"{parser.prog}: {message}", file=sys.stderr)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Extract only the approved paths from a Git diff.")
     parser.add_argument("base", help="Git baseline revision")
@@ -68,12 +75,23 @@ def main():
         parser.error("--context must be nonnegative")
     diff_options = (*DIFF_OPTIONS, f"--unified={args.context}")
 
+    # 指定されたのに出力へ入らないパスは、標準エラーでメイン側に知らせる。
     additional = set(args.include)
     paths = []
+    unsupported = []
     for filename in dict.fromkeys(args.path + args.include):
         path = PurePosixPath(filename)
-        if not excluded(path) and (path.suffix in SOURCE_SUFFIXES or filename in additional):
+        if excluded(path):
+            notify(parser, f"除外規則（テスト・文書・ログ）に該当するため出力しない: {filename!r}")
+        elif path.suffix in SOURCE_SUFFIXES or filename in additional:
             paths.append(filename)
+        else:
+            unsupported.append(filename)
+    if unsupported:
+        parser.error(
+            f"--path が受け付ける拡張子は {' '.join(sorted(SOURCE_SUFFIXES))} だけ。"
+            f"対象に含めるなら --include で渡す: {', '.join(map(repr, unsupported))}"
+        )
     if not paths:
         parser.error("no allowed paths; supply --path or --include")
 
@@ -100,6 +118,8 @@ def main():
                     "diff", *diff_options, "--no-index", "--", os.devnull, path,
                     cwd=root, allowed_codes=(0, 1),
                 )
+            if not patch:
+                notify(parser, f"差分を取得できなかったため出力しない: {path!r}")
             patches.append(patch)
     except subprocess.CalledProcessError as error:
         parser.exit(1, f"Git failed with exit code {error.returncode}\n")
