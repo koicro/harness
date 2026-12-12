@@ -130,7 +130,7 @@ evaluation/skill_routing/run.sh /tmp/harness-at/plugin 2
 
 - 隠しテストで測る正しさには、どの課題・モデルでも差が出なかった。
 - 通常の利用ではモデルは Skill をほとんど起動しなかった。
-- 再現した効果は、検証の決まり（`plugin/hooks/verification-rules.md`）を届けたときの、自前テストの量と変異体検出率の向上だけで、費用は約 25〜30% 増える。
+- 再現した効果は、検証の決まり（`plugin/hooks/verification-rules.md`）を届けたときの、自前テストの量と変異体検出率の向上だけで、費用は約 25〜30% 増える。測定したのは検査を義務とした 0.4.x の決まりで、0.8.0 で検査の範囲を作業者の判断に委ねた後の効果は未測定。
 - 独立レビューの Agent は効果が見えず、取り除いた。
 
 この評価では、Codebase Analysis、Software Design、Code Quality Engineering、Debugging、Implementation Review の各 Skill は
