@@ -11,7 +11,7 @@ import (
 
 // 仕様復元に渡す差分の採り方を、参照解の変更で比べる。
 
-var extractScript = filepath.Join(Root, "plugin/skills/spec-reconstruction/scripts/extract_diff.py")
+var extractScript = filepath.Join(Root, "plugin/skills/spec-reconstruction/scripts/extract_diff.go")
 
 type diffCase struct{ task, source string }
 
@@ -79,7 +79,7 @@ func compareDiff(task, source string, split bool) error {
 	}{
 		{"all", read("git", "diff", "HEAD")},
 		{"source", read(append([]string{"git", "diff", "HEAD", "--"}, sources...)...)},
-		{"extract", read(append([]string{"python3", extractScript, "HEAD"}, paths...)...)},
+		{"extract", read(append([]string{"go", "run", extractScript, "HEAD"}, paths...)...)},
 	}
 	// すべて採取した後で、Git のインデックスを独立した期待値として使う。
 	read(append([]string{"git", "add", "--"}, sources...)...)
