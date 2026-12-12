@@ -1,6 +1,6 @@
 // Package extractdiff は、プラグインが配布する差分抽出スクリプト
 // plugin/skills/spec-reconstruction/scripts/extract_diff.go を外から実行して確かめる。
-// スクリプトは利用者が go run で直接実行する単一ファイルなので、ここでは一度ビルドしてから呼ぶ。
+// 配布手順と同じく、ビルドした実行ファイルを直接呼び出して終了コードを確認する。
 package extractdiff
 
 import (

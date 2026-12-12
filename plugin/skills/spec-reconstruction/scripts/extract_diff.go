@@ -2,7 +2,8 @@
 //
 // 使い方（対象リポジトリの中で実行する。標準ライブラリだけを使うので、モジュールの外からも動く）:
 //
-//	go run /path/to/extract_diff.go BASE [--target REV] [--path FILE]... [--include FILE]... [--context N]
+//	go build -o /path/to/extract_diff /path/to/extract_diff.go
+//	/path/to/extract_diff BASE [--target REV] [--path FILE]... [--include FILE]... [--context N]
 //
 // 標準出力は復元役に渡る。除外や差分なしの通知は標準エラーに書く。
 package main

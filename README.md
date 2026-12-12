@@ -44,7 +44,9 @@ cd /path/to/project && claude --plugin-dir "$plugin_dir"
 
 ## 評価結果と限界
 
-配布設定は 0.8.0 です。0.8.0 では、検査の範囲と回数を作業者の判断に委ねました（[経緯](AGENT_HARNESS_DESIGN.md#claude-code-向けアダプター)）。0.7.4 の判断の決まりは文面を変えずに含みます。以下の旧版の測定値から、現行版や個別 Skill の改善幅は判断できません。
+配布設定は 0.8.1 です。0.8.0 で導入した[検証範囲と回数を作業者が判断する方針](AGENT_HARNESS_DESIGN.md#claude-code-向けアダプター)を維持し、0.8.1 では不具合を再現できないときの修正条件と、推定で決められる範囲を明確にしました。仕様復元では、入力に応じて[実装差分](plugin/skills/spec-reconstruction/references/DIFF.md)と[インタフェース](plugin/skills/spec-reconstruction/references/INTERFACE.md)の手順を読み分けます。
+
+以下の旧版の測定値から、現行版や個別 Skill の改善幅は判断できません。
 
 | 評価 | 対象と結果 |
 |---|---|

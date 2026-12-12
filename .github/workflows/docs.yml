@@ -16,7 +16,7 @@ jobs:
       - run: go -C evaluation run ./check_docs
       # 課題の hidden/ にある Go のテストは単独でコンパイルできないため、./... ではなくパッケージを指定する。
       - run: go -C evaluation vet ./internal/... ./ablation ./evolution ./task_board ./check_docs ./extract_diff ./judgment
-      # 配布する差分抽出スクリプトは利用者が go run で直接実行する単一ファイル。
+      # 配布する差分抽出スクリプトは評価モジュール外の単一ファイル。
       - run: go vet plugin/skills/spec-reconstruction/scripts/extract_diff.go
       - run: go -C evaluation test ./internal/... ./ablation ./evolution ./task_board ./check_docs ./extract_diff ./judgment
       - run: go -C evaluation/ablation run . selftest

@@ -9,3 +9,8 @@ src/report.py の build_summary 関数を、振る舞いを変えずにリファ
 重複している入力検証の処理を1つに共通化して	implementation-workflow
 自分で書いた差分を、引き渡す前に品質面でセルフチェックしたい	code-quality-engineering
 snow.py の公開インタフェースだけを別のエージェントに渡して仕様を復元し、合意済みの仕様と照合して	spec-reconstruction
+invoice.go の合計額が二重に加算される原因を調べ、修正して回帰テストも追加して	implementation-workflow
+在庫の予約をどのモジュールが管理するか設計し、reserve.go に実装して	implementation-workflow
+invoice.go の合計額が二重に加算される原因を調べ、修正案を説明して。コードの変更は不要	debugging
+reserve.go の予約処理の差分をレビューし、失敗時に在庫が戻るかを含めて合否を判定して。修正は不要	implementation-review
+snow.go の公開宣言だけを別のエージェントに渡して仕様を復元し、合意済みの仕様と照合して、不一致があれば修正して	spec-reconstruction
