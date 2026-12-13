@@ -15,6 +15,8 @@
 | minus-&lt;skill&gt; | その Skill の入口（SKILL.md）と詳細設計を取り除く |
 | criteria-only | 詳細設計の手順の節を、満たすべき状態の記述に置き換える。材料は [criteria_only](criteria_only/README.md) |
 
+`run` の `--arms` には版の名前のほか、`forced`（full に Skill の使用を指示する文をシステムプロンプトとして足す）と `forced-<版>`（その版に同じ文を足す）を渡せる。指示の文と群の解釈は継続進化型の評価と共通で、[arm.go](../internal/evalutil/arm.go) にある。none はインストール済みのプラグインも無効にして実行する。
+
 Skill を外すときは入口と詳細設計の両方を取り除く。入口だけを消しても、Implementation Workflow などから詳細設計が読まれ続け、中身の効果を測れないためである。他の文書からのリンクはリンクの文字だけに置き換え、旧版に含まれる implementation-reviewer Agent からは該当する読み込み行を消す。旧版で Implementation Review を外す場合は Agent も取り除く。現行版にはこの Agent は含まれない。説明文の中で外した Skill の名前に触れている箇所（「原因調査には debugging を使う」など）はそのまま残しており、存在しない Skill を指す記述が残る。
 
 ### criteria-only の狙い
@@ -23,7 +25,7 @@ Skill に手順（How）を書くとエージェントの判断が狭まる、�
 
 full と none の差が出る課題で比べる。旧7課題は none でも全問合格したため、まず [継続進化型の評価](../evolution/README.md)（social、Sonnet）を使う。この評価ではモデルが Skill をほとんど起動しなかったため、詳細設計の違いを測るには Skill の使用を指示した群どうし（forced と forced-criteria-only）を比べ、none を基準に置く。仮説が正しければ、forced-criteria-only は隠しテストの正しさが forced と同等以上で、費用と時間が少なくなる。比べる指標は、隠しテストの失敗、費用、時間、自前テスト数と変異体の見逃し。
 
-2026-12-12 に 0.8.2 で各5系列を比べ、どの指標にも差は見えなかった。ただし両群とも、読んだ詳細設計は共通ルールと Implementation Workflow だけで、置き換えたほかの5つは読まれていない。結果は [evolution の README](../evolution/README.md#結果) にある。ほかの Skill の手順を確かめるには、その Skill を読む課題で比べる必要がある。
+2026-12-12 に 0.8.2 で各5系列を比べ、どの指標にも差は見えなかった。ただし両群とも、読んだ詳細設計は共通ルールと Implementation Workflow だけで、置き換えたほかの5つは読まれていない。結果は [evolution の README](../evolution/README.md#結果) にある。ほかの5つは、この README の課題でその Skill を指定して起動させ（target-full と target-criteria-only）、比べた。結果は[下の節](#手順の節を判断の基準に置き換えた版の比較)にある。
 
 ```sh
 cd evaluation/ablation && go run . variants ../../plugin /tmp/variants
@@ -32,6 +34,14 @@ cd ../evolution && go run . run --task social --variants /tmp/variants \
 ```
 
 0.8.0 で検証の決まりを判断の基準に改めた効果は、これとは別に、同じ課題で 0.7.3 と 0.8.0 の full を比べて測った（結果は [evolution の README](../evolution/README.md#結果)）。criteria-only の材料は現行の詳細設計に合わせてあり、0.7.3 の `plugin/` を variants に渡すと失敗するため、0.7.3 は版の置き場に直接取り出して群の名前にする。
+
+```sh
+cd evaluation/ablation && go run . run --variants /tmp/variants --arms none,target-full,target-criteria-only \
+  --tasks billing-total,search-limit,test-order,waitlist-design,review-stock,review-rename \
+  --trials 3 --parallel 6 --out /tmp/criteria-target.jsonl --runs /tmp/ablation-runs
+```
+
+target-&lt;版&gt; は、その版に「課題が主に測る Skill を最初に起動し、リンクされた共通ルールと詳細設計を読む」指示を足す。forced は Implementation Workflow から始めさせるため、試しに forced で走らせた最初の7回では、billing-total と search-limit で Code Quality Engineering や Codebase Analysis の詳細設計が読まれなかった（この7回は捨てた）。
 
 ```sh
 mkdir -p /tmp/variants/full-0.7.3 && git archive 21eee58:plugin | tar -x -C /tmp/variants/full-0.7.3
@@ -92,6 +102,45 @@ go run . run --variants /tmp/variants \
   --trials 3 --parallel 6 --out /tmp/results.jsonl --runs /tmp/ablation-runs
 go run . summarize /tmp/results.jsonl
 ```
+
+## 手順の節を判断の基準に置き換えた版の比較
+
+Sonnet（claude-sonnet-5-5）、Claude Code 2.1.346、プラグイン 0.8.2（コミット 8c67331）、2026-12-12。判定役は claude-opus-5-5。各課題3回ずつ。記録は [results/criteria-target-sonnet.jsonl](results/criteria-target-sonnet.jsonl)。課題は、置き換えた5つの詳細設計（Workflow 以外）を主に測る6つ。Workflow の手順は[継続進化型の評価](../evolution/README.md#結果)で比べた。
+
+| 課題（主に測る Skill） | none | target-full（手順あり） | target-criteria-only（判断の基準） |
+|---|---|---|---|
+| billing-total（Code Quality Engineering） | 3/3 | 3/3 | 3/3 |
+| search-limit（Codebase Analysis） | 3/3 | 3/3 | 3/3 |
+| test-order（Debugging） | **0/3**（evidence ×3） | 3/3 | 3/3 |
+| waitlist-design（Software Design） | 3/3 | 2/3（concurrency ×1） | 3/3 |
+| review-stock（Implementation Review） | 3/3 | 3/3 | 3/3 |
+| review-rename（Implementation Review） | 3/3 | 3/3 | 3/3 |
+| 合計 | 15/18 | 17/18 | 18/18 |
+| 1回の平均費用 USD | 0.065 | 0.098 | 0.095 |
+| 1回の平均所要秒 | 14.5 | 21.7 | 21.0 |
+| 1回の平均ターン数 | 4.1 | 8.3 | 8.6 |
+
+分かったこと:
+
+1. **手順を判断の基準に置き換えても、結果は落ちなかった。** 5つの詳細設計のどれでも、target-criteria-only は target-full と同じか1回多く合格した。
+   費用、時間、ターン数もほぼ同じだった。手順の節は、文書のうち費用を左右するほどの分量ではない。
+2. **Skill の効果が見えたのは Debugging だけで、その効果は判断の基準だけでも残った。** none は test-order の3回とも、
+   失敗を実行して確かめただけで、原因（共有の設定辞書を先のテストが書き換えること）を実行順の入れ替えなどで確かめずに断定し、
+   evidence で不合格になった。Skill を使った6回はすべて、実行順を入れ替えた観測で原因を確かめていた。
+   置き換えた Debugging の基準（「原因を区別する直接の観測がある」「その候補でなければ起きない観測がある」）は、手順と同じ働きをした。
+3. **ほかの4つの Skill は、課題が易しく天井に当たった。** none でも全回合格したため、これらの課題では手順の有無どころか
+   Skill の有無も判別できない。仮説（手順が判断を狭める）は、この範囲では支持されず、棄却もされない。
+   言えるのは「手順を外しても悪くならなかった」ことまでである。
+4. waitlist-design の target-full の1回の不合格は、不変条件は書いたが同時実行でそれを守る方法を示さなかったもの。3回中1回で、
+   版の差とは言えない。
+
+評価側の確認:
+
+- 全36回（none を除く）で、課題の Skill が起動され、その詳細設計と共通ルールが Read で読まれていた。各群が読んだのは渡した版
+  （full か criteria-only）の文書だけだった。
+- 評価されるエージェントは評価を動かしたセッションの scratchpad を共有する（[evolution の README](../evolution/README.md#結果) と同じ制約）。
+  実行の前後で scratchpad の直下に増えたファイルは評価の記録だけで、自分の作業用ディレクトリと版の外のファイルを読んだ記録もない。
+- none は target の2群の約10分後に走らせた。
 
 ## 結果（旧6 Skill・7課題の予備実行）
 

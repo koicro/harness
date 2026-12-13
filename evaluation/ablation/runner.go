@@ -113,6 +113,27 @@ type runArgs struct {
 
 var outLock sync.Mutex
 
+// TargetPrompt は target-<版> の群でシステムプロンプトに足す指示。課題が主に測る Skill を起動させ、
+// その詳細設計を読ませる。forced は Implementation Workflow から始めさせるため、ほかの Skill の
+// 詳細設計が読まれないことがある。
+func TargetPrompt(skill string) string {
+	return fmt.Sprintf("このセッションでは engineering-harness プラグインの %s Skill を使って作業する。"+
+		"最初にこの Skill を起動し、そこからリンクされた共通ルールと詳細設計を読んでから、その指示に従う。", skill)
+}
+
+// armSetup は群が使うプラグインの版と、システムプロンプトに足す指示（なければ空）を返す。
+// target-<版> はその版に、課題の Skill を使う指示を足す。ほかの群の解釈は evalutil.ArmVariant と同じ。
+func armSetup(arm, skill string) (variant, prompt string) {
+	if v, ok := strings.CutPrefix(arm, "target-"); ok {
+		return v, TargetPrompt(skill)
+	}
+	variant, forced := evalutil.ArmVariant(arm)
+	if forced {
+		prompt = evalutil.ForcedPrompt
+	}
+	return variant, prompt
+}
+
 func runJob(task, arm string, trial int, args runArgs) {
 	t := mustLoad(task)
 	runDir := filepath.Join(args.runs, task, arm, fmt.Sprintf("trial-%d", trial))
@@ -125,8 +146,14 @@ func runJob(task, arm string, trial int, args runArgs) {
 	command := []string{"claude", "-p", "--output-format", "stream-json", "--verbose", "--no-session-persistence",
 		"--permission-mode", "acceptEdits", "--allowedTools", AgentTools(t.Language),
 		"--max-turns", fmt.Sprint(args.maxTurns)}
-	if arm != "none" {
-		command = append(command, "--plugin-dir", filepath.Join(args.variants, arm))
+	variant, prompt := armSetup(arm, t.Skill)
+	if variant != "" {
+		command = append(command, "--plugin-dir", filepath.Join(args.variants, variant))
+	} else {
+		command = append(command, evalutil.DisableInstalledPlugin()...)
+	}
+	if prompt != "" {
+		command = append(command, "--append-system-prompt", prompt)
 	}
 	if args.model != "" {
 		command = append(command, "--model", args.model)

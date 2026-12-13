@@ -17,27 +17,6 @@ import (
 	"github.com/koicro/harness/evaluation/internal/evalutil"
 )
 
-// ForcedPrompt は forced の群でシステムプロンプトに足す指示。
-const ForcedPrompt = "このセッションでは engineering-harness プラグインの Skill を使って作業する。" +
-	"コード変更の依頼は implementation-workflow Skill から始め、その指示に従って、" +
-	"必要な Skill（codebase-analysis、software-design、code-quality-engineering、debugging、" +
-	"implementation-review）を使う。"
-
-// ArmVariant は群が使うプラグインの版と、Skill の使用を指示するかを返す。
-// none は版なし、forced は full に指示を足し、forced-<版> はその版に指示を足す。
-func ArmVariant(arm string) (variant string, forced bool) {
-	switch {
-	case arm == "none":
-		return "", false
-	case arm == "forced":
-		return "full", true
-	}
-	if v, ok := strings.CutPrefix(arm, "forced-"); ok {
-		return v, true
-	}
-	return arm, false
-}
-
 func number(v any) float64 {
 	n, _ := v.(float64)
 	return n
@@ -104,14 +83,14 @@ func runChain(arm string, chain int, args runArgs) error {
 		command := []string{"claude", "-p", "--output-format", "stream-json", "--verbose", "--no-session-persistence",
 			"--permission-mode", "acceptEdits", "--allowedTools", evalutil.AgentTools,
 			"--max-turns", fmt.Sprint(args.maxTurns)}
-		variant, forced := ArmVariant(arm)
+		variant, forced := evalutil.ArmVariant(arm)
 		if variant != "" {
 			command = append(command, "--plugin-dir", filepath.Join(args.variants, variant))
 		} else {
 			command = append(command, evalutil.DisableInstalledPlugin()...)
 		}
 		if forced {
-			command = append(command, "--append-system-prompt", ForcedPrompt)
+			command = append(command, "--append-system-prompt", evalutil.ForcedPrompt)
 		}
 		if args.model != "" {
 			command = append(command, "--model", args.model)
