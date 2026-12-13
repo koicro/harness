@@ -23,8 +23,8 @@
 //	full           プラグインあり。Skill を使うかはモデルが決める
 //	forced         プラグインあり。Skill を使って作業するよう、システムプロンプトに常時の指示を足す
 //	minus-<skill>  その Skill を外したプラグイン（evaluation/ablation の variants が作る）
-//	criteria-only  詳細設計の手順の節を判断の基準に置き換えたプラグイン（同じく variants が作る）
-//	forced-<版>    その版に forced と同じ指示を足す（例: forced-criteria-only）
+//	procedure      詳細設計の判断の基準の節を、0.9.0 より前の手順の節に戻したプラグイン（同じく variants が作る）
+//	forced-<版>    その版に forced と同じ指示を足す（例: forced-procedure）
 //
 // 採点:
 //

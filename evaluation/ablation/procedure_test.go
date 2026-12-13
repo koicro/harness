@@ -31,7 +31,7 @@ func TestReplaceSection(t *testing.T) {
 	}
 }
 
-func TestApplyCriteriaOnlyDetectsDrift(t *testing.T) {
+func TestApplySectionOverridesDetectsDrift(t *testing.T) {
 	root, dir := t.TempDir(), t.TempDir()
 	refs := filepath.Join(root, "references")
 	if err := os.MkdirAll(refs, 0o755); err != nil {
@@ -50,13 +50,13 @@ func TestApplyCriteriaOnlyDetectsDrift(t *testing.T) {
 	}
 
 	write(filepath.Join(dir, "X.md"), override(strings.Repeat("0", 64)))
-	err := ApplyCriteriaOnly(root, dir)
+	err := ApplySectionOverrides(root, dir)
 	if err == nil || !strings.Contains(err.Error(), sha256Hex(section)) {
 		t.Fatalf("drift: err = %v, want the actual hash in the message", err)
 	}
 
 	write(filepath.Join(dir, "X.md"), override(sha256Hex(section)))
-	if err := ApplyCriteriaOnly(root, dir); err != nil {
+	if err := ApplySectionOverrides(root, dir); err != nil {
 		t.Fatal(err)
 	}
 	if data, _ := os.ReadFile(filepath.Join(refs, "X.md")); string(data) != "# X\n\n## 基準\n\n- 一\n" {
@@ -65,8 +65,8 @@ func TestApplyCriteriaOnlyDetectsDrift(t *testing.T) {
 }
 
 // 仕様復元を除くすべての詳細設計に材料があり、現在のプラグインに当てはまること。
-func TestCriteriaOnlyMatchesPlugin(t *testing.T) {
-	overrides, err := LoadOverrides(CriteriaDir)
+func TestProcedureMatchesPlugin(t *testing.T) {
+	overrides, err := LoadOverrides(ProcedureDir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestCriteriaOnlyMatchesPlugin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if names[1] != CriteriaOnly {
+	if names[1] != Procedure {
 		t.Fatalf("names = %v", names)
 	}
 	for _, r := range References {
@@ -94,11 +94,11 @@ func TestCriteriaOnlyMatchesPlugin(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		criteria, err := os.ReadFile(filepath.Join(out, CriteriaOnly, "references", r.Reference))
+		procedure, err := os.ReadFile(filepath.Join(out, Procedure, "references", r.Reference))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if changed := string(full) != string(criteria); changed != covered[r.Reference] {
+		if changed := string(full) != string(procedure); changed != covered[r.Reference] {
 			t.Errorf("%s: changed = %v, want %v", r.Reference, changed, covered[r.Reference])
 		}
 	}

@@ -10,12 +10,12 @@ import (
 	"strings"
 )
 
-// CriteriaOnly は、詳細設計の手順の節を判断の基準に置き換えた版の名前。
-// 材料と置き換えの方針は criteria_only/README.md にある。
-const CriteriaOnly = "criteria-only"
+// Procedure は、詳細設計の判断の基準の節を、0.9.0 で置き換える前の手順の節に戻した版の名前。
+// 材料と方針は procedure/README.md にある。
+const Procedure = "procedure"
 
-// CriteriaDir は criteria-only の版の材料の置き場。
-var CriteriaDir = filepath.Join(Here, "criteria_only")
+// ProcedureDir は procedure の版の材料の置き場。
+var ProcedureDir = filepath.Join(Here, "procedure")
 
 // SectionOverride は、詳細設計の1つの節を置き換える本文。
 type SectionOverride struct {
@@ -124,9 +124,9 @@ func sha256Hex(text string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// ApplyCriteriaOnly は root（プラグインの写し）の詳細設計に、dir の材料で節の置き換えを施す。
+// ApplySectionOverrides は root（プラグインの写し）の詳細設計に、dir の材料で節の置き換えを施す。
 // 置き換える前の節が材料を書いた時点から変わっていれば失敗する。
-func ApplyCriteriaOnly(root, dir string) error {
+func ApplySectionOverrides(root, dir string) error {
 	overrides, err := LoadOverrides(dir)
 	if err != nil {
 		return err

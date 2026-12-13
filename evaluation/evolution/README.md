@@ -85,7 +85,7 @@ POLICY.md から一意に導けることだけである（2つの妥当な読み
 | none | プラグインなし |
 | full | プラグインあり。Skill を使うかはモデルが決める（実際の使われ方） |
 | forced | プラグインあり。Skill を使って作業する常時の指示をシステムプロンプトに足す（評価のためだけの群で、プラグインは変えない） |
-| criteria-only、forced-criteria-only | 詳細設計の手順の節を判断の基準に置き換えた版（[ablation の variants](../ablation/README.md#criteria-only-の狙い) が作る）。forced- を付けると forced と同じ指示を足す。forced-&lt;版&gt; はほかの版にも使える |
+| procedure、forced-procedure | 詳細設計の判断の基準の節を、0.9.0 で置き換える前の手順の節に戻した版（[ablation の variants](../ablation/README.md#手順か判断の基準か) が作る）。forced- を付けると forced と同じ指示を足す。forced-&lt;版&gt; はほかの版にも使える。0.8.2 の記録にある criteria-only は、手順の節を判断の基準に置き換えた版で、0.9.0 の full と同じ文書 |
 
 forced と none の差は Skill の内容がもたらしうる効果、full と forced の差はモデル自身の起動判断の影響を表す。
 
@@ -172,7 +172,7 @@ ledger の費用は約 2 倍（6.40 → 12.18 USD）になったが、判定は�
 ### 手順の節を判断の基準に置き換えた版（Sonnet、2026-12-12、プラグイン 0.8.2、forced と forced-criteria-only を各5系列、`results/social-sonnet-v082-criteria.jsonl`）
 
 Skill に手順を書くと判断が狭まるという仮説を確かめるため、詳細設計の手順の節だけを満たすべき状態の記述に置き換えた版
-（[criteria-only](../ablation/criteria_only/README.md)）と、元の版を比べた。通常の利用ではモデルが詳細設計を読まないことがあるため、
+（criteria-only。0.9.0 でこの版の文書を採用した。[材料の説明](../ablation/procedure/README.md)）と、元の版を比べた。通常の利用ではモデルが詳細設計を読まないことがあるため、
 両群とも Skill の使用を指示した（forced）。同じ時刻に走らせ、捨てて走らせ直した系列はない。Claude Code 2.1.346、
 claude-sonnet-5-5。変異体は前節と同じく cargo-mutants 27.1.0（`--timeout 60`）で数えた。
 
@@ -198,7 +198,7 @@ claude-sonnet-5-5。変異体は前節と同じく cargo-mutants 27.1.0（`--tim
    Implementation Review、Debugging）は一度も読まれていない。この課題では、それらの手順の有無は結果に関わりようがない。
 3. したがって、この結果は「Implementation Workflow の手順を判断の基準に置き換えても、この課題の結果は変わらなかった」ことを示すだけで、
    手順が判断を狭めるという仮説を一般に支持も棄却もしない。ほかの Skill の手順を確かめるには、その Skill を読む課題
-   （原因調査、設計、レビュー）で比べる必要がある。
+   （原因調査、設計、レビュー）で比べる必要がある。その比較は [ablation の README](../ablation/README.md#手順の節を判断の基準に置き換えた版の比較) にある。
 
 評価側の確認:
 
