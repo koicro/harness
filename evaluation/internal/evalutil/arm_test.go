@@ -10,8 +10,8 @@ func TestArmVariant(t *testing.T) {
 		{"none", "", false},
 		{"full", "full", false},
 		{"forced", "full", true},
-		{"criteria-only", "criteria-only", false},
-		{"forced-criteria-only", "criteria-only", true},
+		{"procedure", "procedure", false},
+		{"forced-procedure", "procedure", true},
 		{"minus-debugging", "minus-debugging", false},
 	} {
 		variant, forced := ArmVariant(c.arm)

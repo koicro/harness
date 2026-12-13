@@ -14,9 +14,9 @@ func TestArmSetup(t *testing.T) {
 		{"none", "", ""},
 		{"full", "full", ""},
 		{"forced", "full", evalutil.ForcedPrompt},
-		{"forced-criteria-only", "criteria-only", evalutil.ForcedPrompt},
+		{"forced-procedure", "procedure", evalutil.ForcedPrompt},
 		{"target-full", "full", target},
-		{"target-criteria-only", "criteria-only", target},
+		{"target-procedure", "procedure", target},
 	} {
 		variant, prompt := armSetup(c.arm, "debugging")
 		if variant != c.variant || prompt != c.prompt {

@@ -9,7 +9,7 @@
 //	    群は版の名前のほか、none（プラグインなし）、forced（full に Skill の使用を指示する）、
 //	    forced-<版>（その版に同じ指示を足す）を渡せる。
 //	go run . variants PLUGIN OUT
-//	    Skill を1つずつ外した版と、手順の節を判断の基準に置き換えた版（criteria-only）を作る。
+//	    Skill を1つずつ外した版と、判断の基準の節を以前の手順の節に戻した版（procedure）を作る。
 //	go run . summarize FILE...
 //	    run の結果を、課題と版ごとの合格数の表にする。
 //	go run . compare-diff
