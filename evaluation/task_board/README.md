@@ -17,6 +17,8 @@ Chrome 158 で、編集・空白タイトルの拒否・検索・ピン・完了
 
 [なし・初回](control/original/index.html) · [なし・追加版](control/changed/index.html) · [あり・初回](harness/original/index.html) · [あり・追加版](harness/changed/index.html)
 
+同じ初回仕様を使い、画面を見て仕上げることの効果を測る実験は [visual](visual/README.md) にある。
+
 ## 条件と限界
 
 Codex CLI 0.174.0-alpha.17 で両方に gpt-6-luna、medium、workspace-write を指定した。ありの作業領域に fa0332d の5つの Skill と6つの設計文書を配置した。実行ログでありの初回セッションが Implementation Workflow、Codebase Analysis、Code Quality Engineering を読んだことを確認した。実装者には評価スクリプトを渡さず、追加要求は独立した新規セッションで各自の初回版に適用した。

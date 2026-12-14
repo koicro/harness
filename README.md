@@ -54,6 +54,7 @@ cd /path/to/project && claude --plugin-dir "$plugin_dir"
 | [継続的な変更](evaluation/evolution/README.md) | 0.3.0〜0.4.1。Sonnet の social 課題で自前テスト数と変異体検出率が改善。隠しテストでの正しさに一貫した改善は確認できず。検証の決まりの 1〜4 を判断に委ねた版（判断の決まりを足す前）は 0.7.3 と比べ、変異体検出率と正しさを保ったまま自前テスト約3割減、費用約7%減 |
 | [判断の決まり](evaluation/judgment/README.md) | 0.7.0 と 0.7.1 の文面（0.7.4 は 0.7.1 と同じ）。Sonnet で、方針への推定・未確認の記載は増えた。判断の結果は、経費精算の課題では決まりのない群と分かれたが、ほかの2課題では差がなく、0.7.1 の直しの効果は判断できず |
 | [個別除外](evaluation/ablation/README.md) | 旧7課題はプラグインなしでも全問合格。個別除外の本実行は未実施。詳細設計の手順の節を判断の基準に置き換えた版を 0.8.2 と比べ、仕様復元を除く6つのどれでも結果は落ちず（Skill の効果が見えた Debugging でも基準だけで同じ効果、ほかは天井）。0.9.0 で採用 |
+| [画面を見て仕上げる](evaluation/task_board/visual/README.md) | 未実施。同じ実装から、仕上げだけを4通り（見ない・撮るだけ・自分で見る・別の評価者が見る）で比べる実験の道具と、事前に決めた仮説 |
 | [仕様形式化](evaluation/spec_formalization/README.md) | 要求を形式仕様へ変換する過程の比較。実装からの仕様復元は[別の課題](evaluation/SKILL_EVALUATION.md#spec-reconstruction)で扱う |
 
 ## 保守と検証
@@ -62,9 +63,9 @@ cd /path/to/project && claude --plugin-dir "$plugin_dir"
 
 ```sh
 go -C evaluation run ./check_docs
-go -C evaluation vet ./internal/... ./ablation ./evolution ./task_board ./check_docs ./extract_diff ./judgment ./skill_routing
-go -C evaluation test ./internal/... ./ablation ./evolution ./task_board ./check_docs ./extract_diff ./judgment ./skill_routing
+go -C evaluation vet ./internal/... ./ablation ./evolution ./task_board/... ./check_docs ./extract_diff ./judgment ./skill_routing
+go -C evaluation test ./internal/... ./ablation ./evolution ./task_board/... ./check_docs ./extract_diff ./judgment ./skill_routing
 go -C evaluation/ablation run . selftest
 ```
 
-1つ目はローカルリンク、配布設定と共通ルールの同期、評価対象の対応、2つ目と3つ目は評価の道具（Go）と配布する差分抽出スクリプト、4つ目は比較評価の課題の言語の規則と機械採点の動作を確認します。task_board のテストは Chrome があるときだけブラウザを動かします。継続進化型の評価の採点の検証には Rust も必要で、手順は [evolution の README](evaluation/evolution/README.md#使い方) にあります。判断の決まりの評価の課題の自己検査には Rust と Go 1.27 以上が必要で、手順は [judgment の README](evaluation/judgment/README.md#使い方) にあります。モデルによる採点や起動確認には別途 Claude Code が必要です。再評価時は対象コミット、プラグイン版、実行日、モデル、CLI 版、試行数を結果に添えます。
+1つ目はローカルリンク、配布設定と共通ルールの同期、評価対象の対応、2つ目と3つ目は評価の道具（Go）と配布する差分抽出スクリプト、4つ目は比較評価の課題の言語の規則と機械採点の動作を確認します。task_board と task_board/visual のテストは Chrome があるときだけブラウザを動かします。継続進化型の評価の採点の検証には Rust も必要で、手順は [evolution の README](evaluation/evolution/README.md#使い方) にあります。判断の決まりの評価の課題の自己検査には Rust と Go 1.27 以上が必要で、手順は [judgment の README](evaluation/judgment/README.md#使い方) にあります。モデルによる採点や起動確認には別途 Claude Code が必要です。再評価時は対象コミット、プラグイン版、実行日、モデル、CLI 版、試行数を結果に添えます。
