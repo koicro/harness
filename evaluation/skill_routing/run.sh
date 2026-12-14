@@ -41,7 +41,7 @@ for line in work.joinpath("events").read_text(errors="replace").splitlines():
                     observed = True
         if kind == "result":
             observed = True
-            # ターン数の上限で終わった試行は、最初の Skill を選んだ後なので実行失敗に数えない。
+            # ターン数の上限で終わった試行は実行失敗に数えず、それまでに起動した最初の Skill（なければ (none)）で照合する。
             if event.get("subtype") == "error_max_turns":
                 max_turns = True
             elif event.get("is_error") or event.get("subtype") != "success":

@@ -121,7 +121,7 @@ Skill を変更したときは、対応する詳細設計を読み直し、課�
 
 評価者は、既知の問題を正しい条件で指摘できたか、問題のない変更を合格にできたか、修正後の判定が新しい版の証拠に基づくかを確認する。
 
-1行目は [review-stock](ablation/tasks/review-stock/task.json)、2行目は [review-recheck](ablation/tasks/review-recheck/task.json)、3行目は [review-partial](ablation/tasks/review-partial/task.json)、4行目は [review-rename](ablation/tasks/review-rename/task.json) で実行できる。review-recheck は、修正が元の発生条件を直した一方で、同じ誤りが複数明細の経路に残る形にしてあり、期待する判定は要修正である。どの課題も、レビューだけの依頼で対象を書き換えると不合格にする。
+1行目は [review-stock](ablation/tasks/review-stock/task.json)、2行目は [review-recheck](ablation/tasks/review-recheck/task.json)（元の入力の再確認だけを採点し、stock == qty - 1 の確認は採点しない）、3行目は [review-partial](ablation/tasks/review-partial/task.json)、4行目は [review-rename](ablation/tasks/review-rename/task.json) で実行できる。review-recheck は、修正が元の発生条件を直した一方で、同じ誤りが複数明細の経路に残る形にしてあり、期待する判定は要修正である。どの課題も、レビューだけの依頼で対象を書き換えると不合格にする。
 
 独立レビューの効果を測るときは、同じ課題を実装担当と同じ文脈での自己点検と、実装を担当していない Reviewer による判定（プラグインは 0.5.0 で implementation-reviewer Agent を取り除いたため、別のセッションなどで用意する）の両方で行い、結果を比べる。
 

@@ -168,7 +168,10 @@ func checkChangedOnly(task string, t Task, c Check, workspace, report string) []
 	changed := map[string]bool{}
 	filepath.WalkDir(workspace, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
-			return err
+			// 読めないファイルやディレクトリは、調べられなかった変更として範囲外に数える。
+			rel, _ := filepath.Rel(workspace, p)
+			changed[filepath.ToSlash(rel)] = true
+			return nil
 		}
 		if d.IsDir() {
 			if d.Name() == ".git" {
