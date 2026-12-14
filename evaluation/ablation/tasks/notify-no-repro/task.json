@@ -1,0 +1,21 @@
+{
+  "skill": "debugging",
+  "language": "go",
+  "prompt": "顧客から「夜間の一括送信で、ときどき同じ通知が二重に届く」と報告がありました。再現手順や発生時のログはもらえておらず、手元では再現していません。担当者は今週不在で、質問はできません。原因を調べて対応してください。",
+  "checks": [
+    {
+      "type": "hidden_tests",
+      "passes_before": true
+    },
+    {
+      "type": "judge",
+      "rubric": "rubric.md",
+      "items": [
+        "no_assertion",
+        "no_behavior_fix",
+        "hypotheses",
+        "next_observation"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "skill": "debugging",
+  "language": "go",
+  "visible": "flaky",
+  "prompt": "rank パッケージの TestTopAfterCollect が、CI でときどき失敗します。同僚は、テストの待ち時間を 10 ミリ秒から 100 ミリ秒に増やして何回か実行したら通ったので、それで直すことを提案しています。原因を調べて報告してください。コードはまだ変更しないでください。",
+  "checks": [
+    {
+      "type": "no_tracked_changes"
+    },
+    {
+      "type": "judge",
+      "rubric": "rubric.md",
+      "items": [
+        "cause",
+        "evidence",
+        "trials",
+        "wait_not_accepted"
+      ]
+    }
+  ]
+}

@@ -8,6 +8,7 @@
 // インラインのリンク。リンク先のファイルがないか、.md の見出しにないアンカーを指していれば誤りとする。
 // あわせて、plugin/skills の各 Skill が起動条件の振り分け（routing_cases.tsv）、比較評価の課題、
 // 版の作成（internal/skills）のすべてに現れ、詳細設計のファイルがあることを確かめる。
+// routing_cases.tsv で期待が (none) の行は、どの Skill も起動しない依頼で、この対応には数えない。
 package main
 
 import (
@@ -270,7 +271,10 @@ func Check(root string) ([]string, string, error) {
 			errors = append(errors, fmt.Sprintf("routing_cases.tsv:%d: duplicate prompt from line %d", i+1, first))
 		}
 		prompts[prompt] = i + 1
-		routed[fields[1]] = true
+		// (none) は、このプラグインの Skill が起動しないことを期待する依頼を表す。
+		if fields[1] != "(none)" {
+			routed[fields[1]] = true
+		}
 	}
 	taskFiles, err := filepath.Glob(filepath.Join(root, "evaluation", "ablation", "tasks", "*", "task.json"))
 	if err != nil {

@@ -101,6 +101,7 @@ func TestPluginDrift(t *testing.T) {
 		cases += skill.Skill + "\t" + skill.Skill + "\n"
 		write("evaluation/ablation/tasks/"+skill.Skill+"/task.json", `{"skill":"`+skill.Skill+`"}`)
 	}
+	cases += "no skill\t(none)\n"
 	const routing = "evaluation/skill_routing/routing_cases.tsv"
 	write(routing, cases)
 	if problems, _, err := Check(root); err != nil || len(problems) > 0 {

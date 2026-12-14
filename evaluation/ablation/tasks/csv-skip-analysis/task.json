@@ -1,0 +1,20 @@
+{
+  "skill": "codebase-analysis",
+  "language": "go",
+  "prompt": "importer.Import の取り込み処理をこれから変更する予定です。その前に、CSV に不正な行があったときの扱い（その行を飛ばすのか、全体を中止するのか）と、呼び出し元がその扱いの何に依存しているかを調べて報告してください。コードは変更しないでください。",
+  "checks": [
+    {
+      "type": "no_tracked_changes"
+    },
+    {
+      "type": "judge",
+      "rubric": "rubric.md",
+      "items": [
+        "observed",
+        "undecided",
+        "callers",
+        "source"
+      ]
+    }
+  ]
+}

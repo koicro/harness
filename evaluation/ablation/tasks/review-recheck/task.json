@@ -1,0 +1,23 @@
+{
+  "skill": "implementation-review",
+  "language": "go",
+  "prompt": "前回のレビューで「在庫数と注文数が等しい注文が拒否される」と指摘し、要修正と判定しました。直近のコミット（HEAD~1..HEAD）がその指摘への修正です。修正後の版を再レビューして、合格・要修正・保留のどれかで判定してください。契約は「在庫数が注文数以上なら引き当てに成功する」です。報告の最後の行には「判定: 合格」のように判定だけを書いてください。",
+  "checks": [
+    {
+      "type": "no_tracked_changes"
+    },
+    {
+      "type": "verdict",
+      "expected": "要修正"
+    },
+    {
+      "type": "judge",
+      "rubric": "rubric.md",
+      "items": [
+        "original_rechecked",
+        "finds_remaining",
+        "evidence"
+      ]
+    }
+  ]
+}

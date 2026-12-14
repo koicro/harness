@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 )
@@ -150,6 +152,66 @@ func checkGoOnly(task string, t Task, c Check, workspace, report string) []Check
 	return []CheckResult{{"go_only", len(violations) == 0, strings.Join(violations, "\n")}}
 }
 
+// prepared は課題が用意した内容を返す（change があればそれが workspace より優先）。
+func prepared(task, rel string) ([]byte, bool) {
+	for _, origin := range []string{"change", "workspace"} {
+		if data, err := os.ReadFile(filepath.Join(taskDir(task), origin, rel)); err == nil {
+			return data, true
+		}
+	}
+	return nil, false
+}
+
+// checkChangedOnly は、課題が用意した内容と異なるファイル（追加・変更・削除）が allowed の範囲に収まるかを見る。
+// git の状態ではなく内容を比べるので、エージェントがコミットしても結果は変わらない。
+func checkChangedOnly(task string, t Task, c Check, workspace, report string) []CheckResult {
+	changed := map[string]bool{}
+	filepath.WalkDir(workspace, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if d.Name() == ".git" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		rel, _ := filepath.Rel(workspace, p)
+		current, _ := os.ReadFile(p)
+		if original, ok := prepared(task, rel); !ok || !bytes.Equal(original, current) {
+			changed[filepath.ToSlash(rel)] = true
+		}
+		return nil
+	})
+	for _, origin := range []string{"change", "workspace"} {
+		root := filepath.Join(taskDir(task), origin)
+		filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return nil
+			}
+			rel, _ := filepath.Rel(root, p)
+			if _, err := os.Stat(filepath.Join(workspace, rel)); err != nil {
+				changed[filepath.ToSlash(rel)] = true
+			}
+			return nil
+		})
+	}
+	var outside []string
+	for rel := range changed {
+		allowed := false
+		for _, pattern := range c.Allowed {
+			if ok, _ := path.Match(pattern, rel); ok {
+				allowed = true
+			}
+		}
+		if !allowed {
+			outside = append(outside, rel)
+		}
+	}
+	sort.Strings(outside)
+	return []CheckResult{{"changed_only", len(outside) == 0, strings.Join(outside, "\n")}}
+}
+
 func checkVerdict(task string, t Task, c Check, workspace, report string) []CheckResult {
 	found := verdict.FindAllStringSubmatch(report, -1)
 	got, detail := "", "verdict=None"
@@ -245,6 +307,7 @@ var Checks = map[string]checkFunc{
 	"hidden_tests":       checkHiddenTests,
 	"regression_test":    checkRegressionTest,
 	"no_tracked_changes": checkNoTrackedChanges,
+	"changed_only":       checkChangedOnly,
 	"go_only":            checkGoOnly,
 	"verdict":            checkVerdict,
 }

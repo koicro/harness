@@ -189,7 +189,7 @@ Implementation Workflow が変更全体を進行
 
 各 Skill の評価課題と期待結果は [Skill の評価課題](evaluation/SKILL_EVALUATION.md) に置き、配布する `plugin/` には含めない。評価されるエージェントが答えを読めば、Skill の効果を測れないためである。課題には配布する詳細設計の判断例とは別の題材を使う。
 
-各 Skill を残すか判断するには、その Skill だけを外した版と比べる評価を使う。[予備実行](evaluation/ablation/README.md)ではプラグインなしでも全課題に合格したため、個別除外の本実行はまだ行っていない。ハーネス全体の有無を比べた [タスクボードの比較](evaluation/task_board/README.md) のように、複数の Skill を同時に変えた結果から、個別の Skill の効果は判断しない。
+各 Skill を残すか判断するには、その Skill だけを外した版と比べる評価を使う。[個別除外の本実行](evaluation/ablation/README.md#個別除外の本実行090)（0.9.0、Sonnet、17課題×各3回）では、どの Skill を外しても全部入りより結果は下がらなかった。通常の利用では課題の Skill がほとんど起動されず、多くの課題はプラグインなしでも合格したため、この結果は Skill が不要だという根拠にはならない。ハーネス全体の有無を比べた [タスクボードの比較](evaluation/task_board/README.md) のように、複数の Skill を同時に変えた結果から、個別の Skill の効果は判断しない。
 
 段階的な仕様形式化の標準手順と復元を追加した場合の差は、[採用判断と評価結果](SPEC_FORMALIZATION_DESIGN.md#採用判断と評価結果)に記録する。
 

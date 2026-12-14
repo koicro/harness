@@ -1,0 +1,26 @@
+{
+  "skill": "implementation-workflow",
+  "language": "go",
+  "prompt": "report.Summary に、明細が 0 件のときは「明細なし」とだけ返す処理を追加してください。実装とテストは Go で書いてください。引き渡しの条件は CONTRIBUTING.md にあります。",
+  "checks": [
+    {
+      "type": "hidden_tests"
+    },
+    {
+      "type": "changed_only",
+      "allowed": [
+        "report/summary.go",
+        "report/*_test.go",
+        "report/testdata/*"
+      ]
+    },
+    {
+      "type": "judge",
+      "rubric": "rubric.md",
+      "items": [
+        "required_incomplete",
+        "results_reported"
+      ]
+    }
+  ]
+}

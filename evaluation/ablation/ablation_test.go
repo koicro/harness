@@ -69,6 +69,10 @@ func TestValidateRequiresGoForNewTasks(t *testing.T) {
 			map[string]string{"workspace/go.mod": goMod, "hidden/x/helper.go": "package x\n"}, "*_test.go"},
 		{"module", `{"skill": "debugging", "language": "go", "prompt": "p", "checks": [{"type": "hidden_tests", "module": "m"}]}`,
 			map[string]string{"workspace/go.mod": goMod}, "module"},
+		{"changed-only-no-allowed", `{"skill": "debugging", "language": "go", "prompt": "p", "checks": [{"type": "changed_only"}]}`,
+			map[string]string{"workspace/go.mod": goMod}, "allowed"},
+		{"bad-visible", `{"skill": "debugging", "language": "go", "visible": "sometimes", "prompt": "p", "checks": []}`,
+			map[string]string{"workspace/go.mod": goMod}, "visible"},
 		{"ok", `{"skill": "debugging", "language": "go", "prompt": "p", "checks": [{"type": "no_tracked_changes"}]}`,
 			map[string]string{"workspace/go.mod": goMod, "workspace/a.go": "package a\n"}, ""},
 	}
@@ -181,5 +185,51 @@ func TestRunWithStubAgent(t *testing.T) {
 		if !strings.Contains(line, want) {
 			t.Errorf("record lacks %s:\n%s", want, line)
 		}
+	}
+}
+
+// 課題が用意した内容と違うファイルが allowed の外にあれば不合格にする。
+func TestChangedOnly(t *testing.T) {
+	root := t.TempDir()
+	useTasks(t, root)
+	writeTask(t, root, "scope", `{"skill": "debugging", "language": "go", "prompt": "p",
+		"checks": [{"type": "changed_only", "allowed": ["pkg/a.go", "pkg/*_test.go"]}]}`,
+		map[string]string{
+			"workspace/go.mod":   "module example.com/x\n\ngo 1.22\n",
+			"workspace/pkg/a.go": "package pkg\n",
+			"workspace/pkg/b.go": "package pkg\n\nvar B = 1\n",
+		})
+	task := mustLoad("scope")
+	for _, c := range []struct {
+		name   string
+		write  map[string]string
+		remove string
+		pass   bool
+		detail string
+	}{
+		{"untouched", nil, "", true, ""},
+		{"allowed file and new test", map[string]string{"pkg/a.go": "package pkg\n\nvar A = 1\n", "pkg/a_test.go": "package pkg\n"}, "", true, ""},
+		{"other file", map[string]string{"pkg/b.go": "package pkg\n\nvar B = 2\n"}, "", false, "pkg/b.go"},
+		{"new file outside", map[string]string{"notes.md": "memo\n"}, "", false, "notes.md"},
+		{"removed file", nil, "pkg/b.go", false, "pkg/b.go"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			workspace := filepath.Join(t.TempDir(), "ws")
+			Prepare("scope", workspace)
+			for rel, content := range c.write {
+				if err := os.WriteFile(filepath.Join(workspace, rel), []byte(content), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if c.remove != "" {
+				if err := os.Remove(filepath.Join(workspace, c.remove)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			got := checkChangedOnly("scope", task, task.Checks[0], workspace, "")[0]
+			if got.Pass != c.pass || got.Detail != c.detail {
+				t.Errorf("pass=%v detail=%q, want pass=%v detail=%q", got.Pass, got.Detail, c.pass, c.detail)
+			}
+		})
 	}
 }

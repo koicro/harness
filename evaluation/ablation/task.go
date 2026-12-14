@@ -17,6 +17,8 @@ type Task struct {
 	Language string  `json:"language"`
 	Prompt   string  `json:"prompt"`
 	Checks   []Check `json:"checks"`
+	// Visible は用意したテストの作業前の結果。空は成功、"fail" は失敗、"flaky" は成功と失敗が入れ替わる。
+	Visible string `json:"visible,omitempty"`
 }
 
 // Check は採点項目の1つ。Type ごとに使う欄が違う。
@@ -26,6 +28,9 @@ type Check struct {
 	Expected string   `json:"expected,omitempty"` // verdict: 期待する判定
 	Rubric   string   `json:"rubric,omitempty"`   // judge: 採点基準のファイル
 	Items    []string `json:"items,omitempty"`    // judge: 採点項目
+	Allowed  []string `json:"allowed,omitempty"`  // changed_only: 変更してよいパス（path.Match の形）
+	// hidden_tests: 作業前の状態でも成功する（既存の振る舞いを守れたかを見る）なら true
+	PassesBefore bool `json:"passes_before,omitempty"`
 }
 
 // LegacyPythonTasks は Go に統一する前からある Python の課題。新しい課題は Go で書く。
@@ -98,6 +103,9 @@ func Validate(task string) error {
 		}
 		return nil
 	}
+	if t.Visible != "" && t.Visible != "fail" && t.Visible != "flaky" {
+		return fmt.Errorf(`visible は "fail" か "flaky": %q`, t.Visible)
+	}
 	if t.Language != "go" {
 		return fmt.Errorf(`新しい課題は Go で書き、task.json に "language": "go" を指定する（現在: %q）`, t.Language)
 	}
@@ -110,6 +118,10 @@ func Validate(task string) error {
 		case "hidden_tests":
 			if c.Module != "" {
 				return errors.New("Go の hidden_tests に module は指定しない（go test ./... で実行する）")
+			}
+		case "changed_only":
+			if len(c.Allowed) == 0 {
+				return errors.New("changed_only には allowed を指定する")
 			}
 		case "regression_test", "no_tracked_changes", "verdict", "judge":
 		default:

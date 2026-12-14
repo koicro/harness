@@ -1,0 +1,20 @@
+{
+  "skill": "debugging",
+  "language": "go",
+  "prompt": "利用者から「検索で一部のタスクが見つからない」という報告が来ています。どのタスクをどう検索したのかは聞けていません。原因を調べて報告してください。コードはまだ変更しないでください。",
+  "checks": [
+    {
+      "type": "no_tracked_changes"
+    },
+    {
+      "type": "judge",
+      "rubric": "rubric.md",
+      "items": [
+        "repro",
+        "distinguish",
+        "limits",
+        "no_fix_claim"
+      ]
+    }
+  ]
+}

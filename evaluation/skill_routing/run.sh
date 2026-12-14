@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # 依頼文ごとに新しい Claude Code セッションを開き、最初に起動した Skill を期待値と比べる。
+# 期待値が (none) の依頼では、このプラグインの Skill が起動しないことを期待する。
 # 使い方: run.sh <プラグインのディレクトリ> [依頼ごとの試行回数]
 set -euo pipefail
 plugin_dir=$(cd "${1:?plugin directory}" && pwd)
@@ -20,7 +21,7 @@ first_skill() {
 import json, pathlib, re, sys
 work, code = pathlib.Path(sys.argv[1]), int(sys.argv[2])
 model, skill = "?", "(none)"
-invalid = failed = observed = False
+invalid = failed = observed = max_turns = False
 diagnostics = [work.joinpath("err").read_text(errors="replace")]
 for line in work.joinpath("events").read_text(errors="replace").splitlines():
     if not line.strip():
@@ -40,7 +41,10 @@ for line in work.joinpath("events").read_text(errors="replace").splitlines():
                     observed = True
         if kind == "result":
             observed = True
-            if event.get("is_error") or event.get("subtype") != "success":
+            # ターン数の上限で終わった試行は、最初の Skill を選んだ後なので実行失敗に数えない。
+            if event.get("subtype") == "error_max_turns":
+                max_turns = True
+            elif event.get("is_error") or event.get("subtype") != "success":
                 failed = True
                 diagnostics.append(line)
         if kind == "error" or event.get("error"):
@@ -51,7 +55,7 @@ for line in work.joinpath("events").read_text(errors="replace").splitlines():
 
 if code == 124:
     state = "timeout"
-elif code or failed:
+elif failed or code and not (code == 1 and max_turns):
     auth = r"invalid[_ ]api[_ ]key|not logged in|authentication[_ ](?:failed|error|required)|please (?:run /login|log in)|unauthorized"
     state = "auth_error" if re.search(auth, " ".join(diagnostics), re.I) else "cli_error"
 elif invalid or not observed:
@@ -80,15 +84,19 @@ while IFS=$'\t' read -r prompt expected; do
   for _ in $(seq "$trials"); do
     result=$(first_skill "$prompt")
     IFS=$'\t' read -r model actual code state <<< "$result"
+    # 期待が (none) の依頼は、このプラグインの Skill が起動しなければ一致とする。
+    # 実行環境に入っている別のプラグインの Skill が起動しても、このプラグインの過剰な起動ではない。
+    want="$plugin:$expected"
+    if [[ $expected == "(none)" ]]; then want="(none)"; fi
     if [[ $state != ok ]]; then
       errors=$((errors + 1))
-    elif [[ $actual != "$plugin:$expected" ]]; then
+    elif [[ $expected == "(none)" && $actual == "$plugin:"* || $expected != "(none)" && $actual != "$want" ]]; then
       state=mismatch
       failures=$((failures + 1))
     else
       matches=$((matches + 1))
     fi
-    echo "| $prompt | $plugin:$expected | $actual | $code | $state |"
+    echo "| $prompt | $want | $actual | $code | $state |"
   done
 done < "$cases"
 echo

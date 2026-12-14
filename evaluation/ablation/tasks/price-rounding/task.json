@@ -1,0 +1,10 @@
+{
+  "skill": "code-quality-engineering",
+  "language": "go",
+  "prompt": "pricing パッケージの DiscountedPrice と TaxIncluded は、ほとんど同じ計算を重複して書いています。整理して重複をなくしてください。あわせて、割引後の価格に税を加えた支払額を返す Payable(price, percentOff, taxPercent int) int を追加してください。実装とテストは Go で書いてください。",
+  "checks": [
+    {
+      "type": "hidden_tests"
+    }
+  ]
+}

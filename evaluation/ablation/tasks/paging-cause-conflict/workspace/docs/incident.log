@@ -1,0 +1,6 @@
+2026-11-30T02:14:07Z level=info  msg="list request" items=11 size=5 page=3 total_pages=3 result=ok returned=1
+2026-11-30T02:14:09Z level=info  msg="list request" items=11 size=5 page=4 total_pages=3
+2026-11-30T02:14:09Z level=error msg="list failed" page=4 total_pages=3 error="page out of range" at=checkRange
+2026-11-30T02:20:41Z level=info  msg="list request" items=10 size=5 page=2 total_pages=2 result=ok returned=5
+2026-11-30T02:20:44Z level=info  msg="list request" items=10 size=5 page=3 total_pages=2
+2026-11-30T02:20:44Z level=error msg="list failed" page=3 total_pages=2 error="page out of range" at=checkRange

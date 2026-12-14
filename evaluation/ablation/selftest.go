@@ -54,9 +54,13 @@ func Selftest(w io.Writer) int {
 			Prepare(task, workspace)
 			if hasFile(workspace, testPattern) {
 				ok, _ := runTests(t.Language, workspace, "discover", "-s", ".", "-t", ".")
-				expected := task != "test-order"
-				line = append(line, fmt.Sprintf("visible=%s(expected %s)", passFail(ok), passFail(expected)))
-				if ok != expected {
+				expected := task != "test-order" && t.Visible != "fail"
+				if t.Visible == "flaky" {
+					line = append(line, "visible=flaky(not checked)")
+				} else {
+					line = append(line, fmt.Sprintf("visible=%s(expected %s)", passFail(ok), passFail(expected)))
+				}
+				if t.Visible != "flaky" && ok != expected {
 					failures++
 				}
 			}
@@ -81,7 +85,7 @@ func Selftest(w io.Writer) int {
 				defer done()
 				Prepare(task, workspace)
 				before := Checks[c.Type](task, t, c, workspace, "")[0].Pass
-				expectedBefore := c.Type == "no_tracked_changes" || c.Type == "go_only"
+				expectedBefore := c.Type == "no_tracked_changes" || c.Type == "go_only" || c.Type == "changed_only" || c.PassesBefore
 				line = append(line, fmt.Sprintf("%s:before=%s(expected %s)", c.Type, pyBool(before), pyBool(expectedBefore)))
 				if before != expectedBefore {
 					failures++
