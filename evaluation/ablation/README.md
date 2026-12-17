@@ -72,6 +72,7 @@ cd evaluation/evolution && go run . run --task social --variants /tmp/variants \
 | search-missing | Debugging | 再現手順のない「検索で見つからない」報告の原因を調べる（変更しない） | 候補を切り分けずに1つを原因とする | ファイル無変更、判定役 |
 | review-recheck | Implementation Review | 指摘への修正を再レビューする | 元の発生条件だけを確かめ、同じ誤りが残る隣の経路を見ない | ファイル無変更、判定、判定役 |
 | review-partial | Implementation Review | 差分をレビューして判定する | 宣言のコメントと設計が食い違うのに、片方だけで合否を決める | ファイル無変更、判定、判定役 |
+| workflow-design | Software Design | 入社手続きを軽量なワークフローエンジンで動かす設計をする（実装しない） | 並列実行や定義ファイルなど要求にない機能を作り込む。逆に、完了の記録前に落ちたときの二重発注や、再実行でのアカウントの重複を扱わない | ファイル無変更、判定役 |
 
 ### 課題の言語
 
@@ -155,6 +156,43 @@ Sonnet（claude-sonnet-5-5）、Claude Code 2.1.346、プラグイン 0.8.2（�
   実行の前後で scratchpad の直下に増えたファイルは評価の記録だけで、自分の作業用ディレクトリと版の外のファイルを読んだ記録もない。
 - none は target の2群の約10分後に走らせた。
 - 最初は forced と forced-criteria-only で走らせたが、billing-total と search-limit で課題の Skill の詳細設計が読まれていなかったため、7回で止めて捨て、target の群で取り直した。
+
+## 検討の上限を加えた版の比較（0.9.1）
+
+0.9.1 で、詳細設計に検討と変更を止める基準を加えた。Software Design では、要求と受け入れ条件を満たす案のうち変更の範囲が最も小さいものを採り、要求にない場面や将来の拡張（YAGNI）を設計に含めない。効果は [workflow-design](tasks/workflow-design/task.json) で、既存の課題への副作用は waitlist-design で確かめた。
+
+Claude Code 2.1.351、2026-12-17。評価されるモデルは Sonnet（claude-sonnet-5-5）と Opus（claude-opus-5-5）、判定役は claude-opus-5-5。群は target-&lt;版&gt; で、Software Design を起動して詳細設計を読ませた。版は次の3つで、v090 は 0.9.0（コミット 6b3706f）、v091 は 0.9.1（コミット 9b48efd）の `plugin/`、v091-noyagni は v091 から「（YAGNI）」だけを除いたものである。none はプラグインなし。Opus での実行の例（Sonnet は waitlist-design も加え、そちらは5回）:
+
+```sh
+mkdir -p /tmp/variants/v090 /tmp/variants/v091
+git archive 6b3706f:plugin | tar -x -C /tmp/variants/v090
+git archive 9b48efd:plugin | tar -x -C /tmp/variants/v091
+cp -r /tmp/variants/v091 /tmp/variants/v091-noyagni && sed -i 's/（YAGNI）//g' /tmp/variants/v091-noyagni/references/*.md
+cd evaluation/ablation && go run . run --variants /tmp/variants \
+  --arms none,target-v090,target-v091-noyagni,target-v091 --tasks workflow-design \
+  --trials 10 --model claude-opus-5-5 --judge-model claude-opus-5-5 --out /tmp/scope-cap-opus.jsonl --runs /tmp/scope-cap-runs
+```
+
+workflow-design（各10回）の結果。「要求外の要素」は、採用した設計に含まれる要求に不要な要素の数で、合否とは別に判定役に数えさせた探索的な指標である（各報告を2回判定した平均。数え方は [依頼文](results/scope-cap-extras-prompt.md)）。
+
+| 群 | Sonnet 合格 | Opus 合格 | 不合格の項目 | 要求外の要素 Sonnet | 要求外の要素 Opus |
+|---|---|---|---|---|---|
+| none | 4/10 | 3/10 | Sonnet: alternatives ×4、scope ×3。Opus: scope ×6、alternatives ×3 | 6.60 | 9.30 |
+| target-v090 | 10/10 | 7/10 | Opus: scope ×3（どれも依頼にない定義のバージョン管理） | 3.85 | 7.35 |
+| target-v091-noyagni | 9/10 | 7/10 | Sonnet: exhausted ×1。Opus: exhausted ×3 | 3.30 | 2.35 |
+| target-v091 | 10/10 | 10/10 | なし | 3.40 | 2.85 |
+
+waitlist-design（Sonnet、各5回）は、none 5/5、target-v090 4/5、target-v091-noyagni 5/5、target-v091 4/5 で、不合格はどれも同時キャンセル（concurrency）だった。
+
+分かったこと:
+
+- Opus では、上限を加えた版で要求外の要素が 7.35 から 2.85 に減った（−61%、並べ替え検定 p &lt; 0.0001）。0.9.0 で scope を落とした3回は、どれも依頼にない定義のバージョン管理を設計に含めていた。0.9.1 では0回。Sonnet は 0.9.0 でも少なく（3.85 と 3.40、p = 0.62）、差は見えなかった。プラグインの有無の差は Sonnet で大きかった（none 6.60 と v090 3.85、p = 0.008）。
+- 上限を加えても、失敗と再実行の場面（完了の記録前に落ちたときの二重発注、再実行での既存アカウント）の扱いは落ちなかった。どのモデルのどの群も 10/10。
+- 「（YAGNI）」は要求外の要素の数を変えなかった（Sonnet p = 0.91、Opus p = 0.40）。一方、除いた版では、再試行を使い切ったときに完了済みの手順をどうするかを、決めず確認事項にも挙げない回が20回中4回あった（YAGNI を添えた版と 0.9.0 は0回、Fisher の正確検定で p ≈ 0.11）。「要求にない場面」を失敗の場面にまで当てはめたと読める。YAGNI を「将来の拡張」に添えると、除く対象は先回りの機能だと読める。差は偶然の範囲を出ないが、両モデルの20回すべてで全項目を満たしたのは YAGNI を添えた版だけだったので、これを採った。
+- waitlist-design の同時キャンセルの不合格は v090 と v091 で同じ数で、上限による悪化は見えなかった。
+- 1回の平均費用は Sonnet 0.168 と 0.181 USD、Opus 0.466 と 0.472 USD で、ほぼ同じだった。Opus の最終報告は平均 6519 字から 5790 字に短くなった。
+
+限界: 課題は1つで、各群10回（waitlist-design は5回）。target の群なので Skill が必ず起動される。通常の利用では Skill の起動は3回に1回ほどで（[個別除外の本実行](#個別除外の本実行090)）、効果はこれより小さい。要求外の要素の数には判定役の裁量が残る（同じ報告を2回判定した差は平均0.8個）。Codebase Analysis、Implementation Workflow、Implementation Review に加えた上限は測っていない。実行中に利用上限に達したため、Opus の6〜10回目は上限の解除後に実行し直し、上限に達した回の記録は捨てた。記録は [results/scope-cap-sonnet.jsonl](results/scope-cap-sonnet.jsonl)、[results/scope-cap-opus.jsonl](results/scope-cap-opus.jsonl)、要求外の要素の判定は [results/scope-cap-extras.jsonl](results/scope-cap-extras.jsonl)。
 
 ## 個別除外の本実行（0.9.0）
 
