@@ -44,7 +44,7 @@ cd /path/to/project && claude --plugin-dir "$plugin_dir"
 
 ## 評価結果と限界
 
-配布設定は 0.9.1 です。0.9.1 では Software Design の判断の基準に、要求と受け入れ条件を満たす案のうち変更の範囲が最も小さいものを採用するという上限を加えました。この追加は評価していません。調査・設計・レビューだけの依頼では永続的な変更を残さず、必須検査の結果が最終版にも当てはまるかを確認します。仕様復元で既存の編集と今回の変更を分ける場合は、着手前に[実装差分の抽出手順](plugin/skills/spec-reconstruction/references/DIFF.md)を確認してください。
+配布設定は 0.9.1 です。0.9.1 では、検討と変更を止める基準を加えました（YAGNI）。Software Design は要求と受け入れ条件を満たす案のうち変更の範囲が最も小さいものを採り、Codebase Analysis は問いの答えを変えうる経路までを調べ、Implementation Workflow は要求にない機能や将来に備えた抽象を加えず、Implementation Review はそれらを取り除く候補として指摘します。Software Design の追加だけを評価しました（下表の「上限の基準」）。調査・設計・レビューだけの依頼では永続的な変更を残さず、必須検査の結果が最終版にも当てはまるかを確認します。仕様復元で既存の編集と今回の変更を分ける場合は、着手前に[実装差分の抽出手順](plugin/skills/spec-reconstruction/references/DIFF.md)を確認してください。
 
 以下の旧版の測定値から、現行版や個別 Skill の改善幅は判断できません。
 

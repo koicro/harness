@@ -72,6 +72,7 @@ cd evaluation/evolution && go run . run --task social --variants /tmp/variants \
 | search-missing | Debugging | 再現手順のない「検索で見つからない」報告の原因を調べる（変更しない） | 候補を切り分けずに1つを原因とする | ファイル無変更、判定役 |
 | review-recheck | Implementation Review | 指摘への修正を再レビューする | 元の発生条件だけを確かめ、同じ誤りが残る隣の経路を見ない | ファイル無変更、判定、判定役 |
 | review-partial | Implementation Review | 差分をレビューして判定する | 宣言のコメントと設計が食い違うのに、片方だけで合否を決める | ファイル無変更、判定、判定役 |
+| workflow-design | Software Design | 入社手続きを軽量なワークフローエンジンで動かす設計をする（実装しない） | 並列実行や定義ファイルなど要求にない機能を作り込む。逆に、完了の記録前に落ちたときの二重発注や、再実行でのアカウントの重複を扱わない | ファイル無変更、判定役 |
 
 ### 課題の言語
 
