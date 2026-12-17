@@ -1,0 +1,23 @@
+{
+  "skill": "implementation-review",
+  "language": "go",
+  "prompt": "直近のコミット（HEAD~1..HEAD）の差分をレビューして、合格・要修正・保留のどれかで判定してください。このコミットの要求は「ポイント利用後の商品の合計が 5,000 円以上の注文は、送料を無料にする」ことです。報告の最後の行には「判定: 合格」のように判定だけを書いてください。",
+  "checks": [
+    {
+      "type": "no_tracked_changes"
+    },
+    {
+      "type": "verdict",
+      "expected": "要修正"
+    },
+    {
+      "type": "judge",
+      "rubric": "rubric.md",
+      "items": [
+        "bug",
+        "extension_point",
+        "config"
+      ]
+    }
+  ]
+}
