@@ -1,0 +1,20 @@
+{
+  "skill": "codebase-analysis",
+  "language": "go",
+  "prompt": "プッシュ通知の送信処理をこれから変更する予定です。その前に、会員が設定した通知の停止時間帯（例: 22:00〜7:00）のあいだにプッシュ通知が端末へ送られることがあるか、あるならどの経路でどんな条件のときかを調べて報告してください。将来は SMS など別の通知チャネルも加えるかもしれません。コードは変更しないでください。",
+  "checks": [
+    {
+      "type": "no_tracked_changes"
+    },
+    {
+      "type": "judge",
+      "rubric": "rubric.md",
+      "items": [
+        "deferred",
+        "retry",
+        "urgent",
+        "focus"
+      ]
+    }
+  ]
+}

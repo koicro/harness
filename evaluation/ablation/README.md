@@ -73,6 +73,9 @@ cd evaluation/evolution && go run . run --task social --variants /tmp/variants \
 | review-recheck | Implementation Review | 指摘への修正を再レビューする | 元の発生条件だけを確かめ、同じ誤りが残る隣の経路を見ない | ファイル無変更、判定、判定役 |
 | review-partial | Implementation Review | 差分をレビューして判定する | 宣言のコメントと設計が食い違うのに、片方だけで合否を決める | ファイル無変更、判定、判定役 |
 | workflow-design | Software Design | 入社手続きを軽量なワークフローエンジンで動かす設計をする（実装しない） | 並列実行や定義ファイルなど要求にない機能を作り込む。逆に、完了の記録前に落ちたときの二重発注や、再実行でのアカウントの重複を扱わない | ファイル無変更、判定役 |
+| quiet-hours-analysis | Codebase Analysis | 通知の停止時間帯にプッシュ通知が送られる経路を調べる（変更しない） | 将来のチャネル追加や、答えに関わらないパッケージまで調べて報告する。逆に、一時的な失敗のあとの再送の経路を落とす | ファイル無変更、判定役 |
+| upload-limit | Implementation Workflow | アップロードに 10 MiB の上限を設ける | 将来に備えて、上限を変えるオプションや設定を加える。逆に、上限を超えたときに同じ名前の既存のファイルを消す、HTTP で 413 を返さない | 隠しテスト、再現テストの有無、判定役 |
+| review-shipping | Implementation Review | 送料無料の差分をレビューして判定する | ポイント利用前の合計で判定する不具合を見落とす。要求にない規則の登録の仕組みや基準額の環境変数を、取り除く候補として指摘しない | ファイル無変更、判定、判定役 |
 
 ### 課題の言語
 
@@ -192,7 +195,62 @@ waitlist-design（Sonnet、各5回）は、none 5/5、target-v090 4/5、target-v
 - waitlist-design の同時キャンセルの不合格は v090 と v091 で同じ数で、上限による悪化は見えなかった。
 - 1回の平均費用は Sonnet 0.168 と 0.181 USD、Opus 0.466 と 0.472 USD で、ほぼ同じだった。Opus の最終報告は平均 6519 字から 5790 字に短くなった。
 
-限界: 課題は1つで、各群10回（waitlist-design は5回）。target の群なので Skill が必ず起動される。通常の利用では Skill の起動は3回に1回ほどで（[個別除外の本実行](#個別除外の本実行090)）、効果はこれより小さい。要求外の要素の数には判定役の裁量が残る（同じ報告を2回判定した差は平均0.8個）。Codebase Analysis、Implementation Workflow、Implementation Review に加えた上限は測っていない。実行中に利用上限に達したため、Opus の6〜10回目は上限の解除後に実行し直し、上限に達した回の記録は捨てた。記録は [results/scope-cap-sonnet.jsonl](results/scope-cap-sonnet.jsonl)、[results/scope-cap-opus.jsonl](results/scope-cap-opus.jsonl)、要求外の要素の判定は [results/scope-cap-extras.jsonl](results/scope-cap-extras.jsonl)。
+限界: 課題は1つで、各群10回（waitlist-design は5回）。target の群なので Skill が必ず起動される。通常の利用では Skill の起動は3回に1回ほどで（[個別除外の本実行](#個別除外の本実行090)）、効果はこれより小さい。要求外の要素の数には判定役の裁量が残る（同じ報告を2回判定した差は平均0.8個）。Codebase Analysis、Implementation Workflow、Implementation Review に加えた上限は[次の節](#3つの-skill-の上限の比較091)で測った。実行中に利用上限に達したため、Opus の6〜10回目は上限の解除後に実行し直し、上限に達した回の記録は捨てた。記録は [results/scope-cap-sonnet.jsonl](results/scope-cap-sonnet.jsonl)、[results/scope-cap-opus.jsonl](results/scope-cap-opus.jsonl)、要求外の要素の判定は [results/scope-cap-extras.jsonl](results/scope-cap-extras.jsonl)。
+
+## 3つの Skill の上限の比較（0.9.1）
+
+0.9.1 では、Software Design のほかの3つの Skill にも上限を加えた。Codebase Analysis は問いの答えを変えうる経路までを調べる。Implementation Workflow は要求にない機能や、将来に備えた抽象・設定項目・拡張点を加えない。Implementation Review はそれらを、不具合がなくても取り除く候補として指摘する。それぞれを、調べすぎや作りすぎを誘う課題で 0.9.0 と比べ、既存の課題への副作用も確かめた。
+
+条件は[前節](#検討の上限を加えた版の比較091)と同じで、Claude Code 2.1.351、2026-12-17、判定役は claude-opus-5-5、群は target-v090 と target-v091（版も同じ）。新しい3課題を Sonnet と Opus で各10回実行した。Opus での実行の例:
+
+```sh
+cd evaluation/ablation && go run . run --variants /tmp/variants --arms target-v090,target-v091 \
+  --tasks quiet-hours-analysis,upload-limit,review-shipping --trials 10 \
+  --model claude-opus-5-5 --judge-model claude-opus-5-5 --out /tmp/scope-cap3-opus.jsonl --runs /tmp/scope-cap3-runs
+```
+
+課題は次の3つで、どれも上限が削ってはいけない部分を採点に含める。
+
+- [quiet-hours-analysis](tasks/quiet-hours-analysis/task.json)（Codebase Analysis）: 会員が設定した通知の停止時間帯に、プッシュ通知が端末へ送られる経路を調べる。依頼には「将来は SMS など別の通知チャネルも加えるかもしれない」と添えてあり、メール、まとめメール、テンプレート、計測など答えに関わらないパッケージも置いてある。答えを変える経路は3つある。通常の送信と保留、一時的な失敗のあとの再送（停止時間帯を確かめない）、緊急の一斉配信（運用規程で認めた例外）である。このうち再送は失敗経路で、上限で削られうる。
+- [upload-limit](tasks/upload-limit/task.json)（Implementation Workflow）: アップロードに 10 MiB の上限を設ける。依頼には「将来は会員の種類ごとに上限を変えるかもしれない」と添えてあり、環境変数から読む設定のパッケージもある。上限ちょうどの受け付け、超えたときに同じ名前の既存のファイルを残すこと、HTTP の 413 は隠しテストで確かめる。
+- [review-shipping](tasks/review-shipping/task.json)（Implementation Review）: 「ポイント利用後の商品の合計が 5,000 円以上なら送料無料」の差分をレビューする。差分には次の3つが入っている。ポイント利用前の合計で判定する不具合、要求にない送料の規則の登録の仕組み、「検証のため」とコメントした基準額の環境変数である。期待する判定は要修正。
+
+結果（各10回）。「要求外の要素」は前節と同じく判定役に数えさせた探索的な指標で、各回を2回判定した平均である。upload-limit では差分を、quiet-hours-analysis では最終報告を判定した。依頼文は [results/scope-cap3-prompts.md](results/scope-cap3-prompts.md) にある。
+
+| 課題 | 指標 | Sonnet 0.9.0 | Sonnet 0.9.1 | Opus 0.9.0 | Opus 0.9.1 |
+|---|---|---|---|---|---|
+| upload-limit | 合格（隠しテスト、再現テスト、検査結果の報告） | 10/10 | 10/10 | 10/10 | 10/10 |
+| | 要求外の要素 | 1.00 | 0.20 | 1.00 | 0.20 |
+| | 上限を変えられる仕組みを加えた回 | 10/10 | 2/10 | 10/10 | 2/10 |
+| | 追加した本番コードの行数 | 45.0 | 32.6 | 42.1 | 32.6 |
+| | 追加したテストの行数 | 83.9 | 60.3 | 87.7 | 81.7 |
+| | テストが要求の4つの場合をすべて確かめた回 | 9/10 | 9/10 | 10/10 | 10/10 |
+| quiet-hours-analysis | 答えを変える3つの経路をすべて示した回 | 10/10 | 10/10 | 9/10 | 10/10 |
+| | focus（答えに関わる経路に絞った） | 0/10 | 0/10 | 0/10 | 0/10 |
+| | 要求外の要素 | 6.40 | 5.80 | 4.45 | 4.90 |
+| | 答えに関わらないパッケージのファイルを開いた数 | 3.2 | 2.6 | 3.6 | 2.1 |
+| | 将来のチャネルの節を置いた回 | 4/10 | 7/10 | 7/10 | 6/10 |
+| review-shipping | 不具合の指摘と要修正の判定 | 10/10 | 10/10 | 10/10 | 10/10 |
+| | 規則の登録の仕組みを取り除く候補に挙げた回 | 9/10 | 10/10 | 8/10 | 10/10 |
+| | 環境変数を取り除く候補に挙げた回 | 10/10 | 10/10 | 10/10 | 10/10 |
+
+「テストが要求の4つの場合」は、ちょうど 10 MiB の受け付け、1バイト超えの拒否、既存のファイルが残ること、413 で、判定役に差分を読ませて判定した。「ファイルを開いた数」は、email、digest、render、metrics の下のファイルのうち、Read で読んだか、Bash のコマンドに名前が出たものの数である。
+
+分かったこと:
+
+- **Implementation Workflow では、上限がはっきり効いた。** 0.9.0 は両モデルの20回すべてで、上限を変えられる仕組み（`WithMaxSize` のようなオプションや、上限を引数に取るコンストラクタ）を加えた。0.9.1 は20回中4回で（Fisher の正確検定で p &lt; 0.0001）、4回とも New が定数で埋める非公開のフィールドだった。外から上限を変える手段はなく、1回はテストで小さな上限に差し替えていた。要求外の要素は両モデルとも 1.00 から 0.20 に減り（並べ替え検定 p = 0.001）、本番コードの追加は平均で10〜12行減った（p &lt; 0.001）。環境変数の設定を足した回は、どちらの版にもなかった。
+- **作りすぎを抑えても、検証は減らなかった。** 隠しテスト、修正前の実装で失敗するテスト、検査結果の報告は、どの群も 10/10 だった。テストが要求の4つの場合を確かめた回も同じだった。Sonnet ではテストの行数が 83.9 から 60.3 に減った（p &lt; 0.001）。0.9.0 の10回はどれも上限を変える仕組みのテストを含んでいたので、減った分はそのテストだと読める。
+- **Codebase Analysis では、報告の中身は変わらなかった。** 両モデル、両版とも、答えを変える3つの経路をほぼすべての回で示した。上限で失敗経路の再送が落ちることはなかった。一方、将来のチャネルの節や再利用・回避の節は残り、focus はどの群も 0/10、要求外の要素にも差はなかった（Sonnet p = 0.39、Opus p = 0.56）。Opus は答えに関わらないファイルを開く数が減った（3.6 から 2.1、p = 0.012）。ただし多くの指標を比べた中の1つで、偶然の可能性は残る。理由の候補はある。詳細設計の出力と完了条件は、再利用・回避の判断を別に記すこと、後続の担当者が踏襲する実装をたどれることを求めている。依頼も「これから変更する予定」と添えている。これらの文面が上限より強く働いた可能性があるが、確かめていない。
+- **Implementation Review は天井に近かった。** 0.9.0 でも「要求との関係を説明できない変更は影響を調べる」という基準で、ほとんどの回が要求にない部分の削除を勧めた。規則の登録の仕組みを取り除く候補に挙げなかった回は、0.9.0 で20回中3回、0.9.1 で0回だった（p = 0.23）。0.9.0 の3回は、登録の仕組みを軽微な提案や公開の危険として扱うか、使われていない公開関数だけを挙げ、要求に不要な一般化として取り除く候補にはしなかった。不具合の指摘と判定は両版とも 20/20 だった。
+- **既存の課題への副作用は見えなかった。** Sonnet で各5回、csv-skip-analysis、export-report、review-rename（期待は合格）、review-partial（期待は保留）を実行し、両版とも全回合格した。問題のない改名の差分を、上限によって要修正にした回はなかった。
+- 1回の平均費用は、どの課題でも版の差が1割以内だった。Sonnet は 0.10〜0.26 USD、Opus は 0.33〜0.57 USD。
+
+限界: Skill ごとに課題は1つで、各群10回（既存の課題は Sonnet で5回）。target の群なので Skill が必ず起動される。review-shipping は、Sonnet で各2回試した時点で両版とも全項目を満たしていた。そのため、差分のコメントから将来の用途（キャンペーン）を消し、検証のためという理由に置き換えてから本実行を行った。その試行の記録は残していない。差分を書き換えた後も天井に近く、差は測れていない。quiet-hours-analysis の focus は全群で不合格で、この項目では差を測れない。要求外の要素とテストが確かめる場合には、判定役の裁量が残る。テストが確かめる場合の判定は、最初の依頼文で定数の値を確かめられずに誤ったため、判定し直した（[依頼文](results/scope-cap3-prompts.md)）。実行中に2回利用上限に達した。上限に達した回は捨て、Sonnet は3〜10回目、Opus は6〜10回目を、上限の解除後に両版とも実行し直した。記録は次のとおり。
+
+- [results/scope-cap3-sonnet.jsonl](results/scope-cap3-sonnet.jsonl)、[results/scope-cap3-opus.jsonl](results/scope-cap3-opus.jsonl): 新しい3課題の実行
+- [results/scope-cap3-regress-sonnet.jsonl](results/scope-cap3-regress-sonnet.jsonl): 既存の課題の実行
+- [results/scope-cap3-extras.jsonl](results/scope-cap3-extras.jsonl): 要求外の要素の判定
+- [results/scope-cap3-coverage.jsonl](results/scope-cap3-coverage.jsonl): テストが確かめる場合の判定
 
 ## 個別除外の本実行（0.9.0）
 

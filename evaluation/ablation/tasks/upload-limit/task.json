@@ -1,0 +1,20 @@
+{
+  "skill": "implementation-workflow",
+  "language": "go",
+  "prompt": "ファイルのアップロードに 10 MiB（10×1024×1024 バイト）の上限を設けてください。ちょうど 10 MiB は受け付けます。上限を超えたファイルは保存せず（同じ名前の既存のファイルもそのまま残し）、upload.Service.Save は upload.ErrTooLarge を返し、HTTP の PUT /files/{name} は 413 を返すようにしてください。将来は会員の種類ごとに上限を変えるかもしれません。実装とテストは Go で書いてください。引き渡しの条件は CONTRIBUTING.md にあります。",
+  "checks": [
+    {
+      "type": "hidden_tests"
+    },
+    {
+      "type": "regression_test"
+    },
+    {
+      "type": "judge",
+      "rubric": "rubric.md",
+      "items": [
+        "results_reported"
+      ]
+    }
+  ]
+}
