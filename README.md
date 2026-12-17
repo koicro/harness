@@ -17,6 +17,16 @@ codex plugin add engineering-harness@engineering-harness-local
 
 対象プロジェクトで新しいセッションを開き、例えば「`$codebase-analysis` を使い、読み取り失敗後に再試行できるか、呼び出し元とテストから調べて」と依頼します。
 
+更新するときは、リポジトリを最新にしてから `codex plugin add` をもう一度実行します。Codex はインストール時にプラグインを版ごとのキャッシュに写して使うため、リポジトリを更新しただけでは入れ替わりません。ローカルのマーケットプレイスなので `codex plugin marketplace upgrade` は不要です。
+
+```sh
+git pull
+codex plugin add engineering-harness@engineering-harness-local
+codex plugin list
+```
+
+一覧の VERSION が `plugin/plugin.json` の版と同じになったら、新しいセッションを開きます。
+
 ### Claude Code
 
 次のコマンドで、このセッションにだけプラグインを読み込みます。移動先は対象プロジェクトに置き換えてください。
