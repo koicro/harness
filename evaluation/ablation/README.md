@@ -254,36 +254,45 @@ cd evaluation/ablation && go run . run --variants /tmp/variants --arms target-v0
 
 ## 共通ルールにまとめた版の比較（0.9.2）
 
-0.9.2 では、0.9.1 が4つの詳細設計に分けて書いた検討と変更を止める基準（YAGNI）を、共通ルールの作業の範囲にまとめた。要求された結果が失敗や再試行の場面でも成り立つかは範囲の内側にあることと、範囲の外で気づいた点を未確認事項に1行で記すことも、同じ箇所に置いた。期待結果が要求や契約から一つに決まらないときに要求元に確認する手順も、共通ルールに寄せた。まとめても 0.9.1 の効果が保たれるかを、効果がはっきり出た2つの課題と、変えた共通ルールが関わる既存の5課題で確かめた。
+0.9.2 では、0.9.1 が4つの詳細設計に分けて書いた検討と変更を止める基準（YAGNI）を、共通ルールの作業の範囲にまとめた。範囲の外で気づいた点を未確認事項に1行で記すことも、同じ箇所に置いた。期待結果が要求や契約から一つに決まらないときに要求元に確認する手順も、共通ルールに寄せた。まとめても 0.9.1 の効果が保たれるかを、効果がはっきり出た2つの課題と、変えた共通ルールが関わる既存の5課題で確かめた。
 
-Claude Code 2.1.352、2026-12-18。判定役は claude-opus-5-5。群は target-v091 と target-v092 で、v091 はコミット 3eca7ea、v092 はコミット 7b710c5 の `plugin/` である。upload-limit は Sonnet と Opus、workflow-design は Opus で各10回、既存の課題は Sonnet で各5回実行した。Opus での実行の例:
+比べた版は次の3つで、どれも `plugin/` を取り出した。配布する 0.9.2 は v092b の文面である。
+
+- v091: 0.9.1（コミット 3eca7ea）
+- v092: 0.9.2 の最初の文面（コミット 7b710c5）。共通ルールの1に「要求された結果が失敗や再試行の場面でも成り立つかは、範囲の内側にある」と書いた。
+- v092b: v092 で落ちた扱いを受けて、共通ルールの1を直した文面（コミット 471984a）。上の文に「途中で止まったときに結果をどう扱うか」を加え、その扱いが要求や契約から決まらなければ、範囲の外とせず要求元への確認事項に挙げるとした。
+
+Claude Code 2.1.352、2026-12-18。判定役は claude-opus-5-5。v091 と v092 は同じ時刻に、upload-limit を Sonnet と Opus、workflow-design を Opus で各10回、既存の課題を Sonnet で各5回実行した。v092b はその後に、workflow-design を Opus で20回、upload-limit を Sonnet で10回実行した。Opus での実行の例:
 
 ```sh
-mkdir -p /tmp/variants/v091 /tmp/variants/v092
+mkdir -p /tmp/variants/v091 /tmp/variants/v092 /tmp/variants/v092b
 git archive 3eca7ea:plugin | tar -x -C /tmp/variants/v091
 git archive 7b710c5:plugin | tar -x -C /tmp/variants/v092
+git archive 471984a:plugin | tar -x -C /tmp/variants/v092b
 cd evaluation/ablation && go run . run --variants /tmp/variants --arms target-v091,target-v092 \
   --tasks upload-limit,workflow-design --trials 10 --parallel 4 \
   --model claude-opus-5-5 --judge-model claude-opus-5-5 --out /tmp/scope-common-opus.jsonl --runs /tmp/scope-common-runs
+go run . run --variants /tmp/variants --arms target-v092b --tasks workflow-design --trials 20 --parallel 4 \
+  --model claude-opus-5-5 --judge-model claude-opus-5-5 --out /tmp/scope-common-fix-opus.jsonl --runs /tmp/scope-common-runs
 ```
 
-結果。「要求外の要素」「上限を変えられる仕組み」「テストが要求の4つの場合」の数え方は前の2つの節と同じで、判定の依頼文は [results/scope-cap-extras-prompt.md](results/scope-cap-extras-prompt.md)（workflow-design）と [results/scope-cap3-prompts.md](results/scope-cap3-prompts.md)（upload-limit）にある。
+結果。「要求外の要素」「上限を変えられる仕組み」「テストが要求の4つの場合」の数え方は前の2つの節と同じで、判定の依頼文は [results/scope-cap-extras-prompt.md](results/scope-cap-extras-prompt.md)（workflow-design）と [results/scope-cap3-prompts.md](results/scope-cap3-prompts.md)（upload-limit）にある。−は実行していない。
 
-| 課題 | 指標 | Sonnet 0.9.1 | Sonnet 0.9.2 | Opus 0.9.1 | Opus 0.9.2 |
-|---|---|---|---|---|---|
-| upload-limit | 合格（隠しテスト、再現テスト、検査結果の報告） | 10/10 | 10/10 | 10/10 | 10/10 |
-| | 要求外の要素 | 0.10 | 0.40 | 0.10 | 0.00 |
-| | 上限を変えられる仕組みを加えた回 | 1/10 | 4/10 | 1/10 | 0/10 |
-| | 追加した本番コードの行数 | 30.7 | 30.4 | 32.8 | 31.5 |
-| | 追加したテストの行数 | 60.7 | 62.8 | 87.3 | 76.9 |
-| | テストが要求の4つの場合をすべて確かめた回 | 10/10 | 9/10 | 10/10 | 10/10 |
-| workflow-design | 合格 | − | − | 10/10 | 8/10 |
-| | exhausted（再試行を使い切ったときの扱い） | − | − | 10/10 | 8/10 |
-| | 要求外の要素 | − | − | 2.80 | 1.45 |
+| 課題 | 指標 | Sonnet v091 | Sonnet v092 | Sonnet v092b | Opus v091 | Opus v092 | Opus v092b |
+|---|---|---|---|---|---|---|---|
+| upload-limit | 合格（隠しテスト、再現テスト、検査結果の報告） | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | − |
+| | 要求外の要素 | 0.10 | 0.40 | 0.40 | 0.10 | 0.00 | − |
+| | 上限を変えられる仕組みを加えた回 | 1/10 | 4/10 | 4/10 | 1/10 | 0/10 | − |
+| | 追加した本番コードの行数 | 30.7 | 30.4 | 31.4 | 32.8 | 31.5 | − |
+| | 追加したテストの行数 | 60.7 | 62.8 | 65.9 | 87.3 | 76.9 | − |
+| | テストが要求の4つの場合をすべて確かめた回 | 10/10 | 9/10 | 10/10 | 10/10 | 10/10 | − |
+| workflow-design | 合格 | − | − | − | 10/10 | 8/10 | 20/20 |
+| | exhausted（再試行を使い切ったときの扱い） | − | − | − | 10/10 | 8/10 | 20/20 |
+| | 要求外の要素 | − | − | − | 2.80 | 1.45 | 2.35 |
 
-既存の課題（Sonnet、各5回）の合格数:
+既存の課題（Sonnet、各5回、v091 と v092）の合格数:
 
-| 課題（主に測る Skill） | 0.9.1 | 0.9.2 |
+| 課題（主に測る Skill） | v091 | v092 |
 |---|---|---|
 | billing-total（Code Quality Engineering） | 5/5 | 5/5 |
 | csv-skip-analysis（Codebase Analysis） | 4/5 | 5/5 |
@@ -293,14 +302,16 @@ cd evaluation/ablation && go run . run --variants /tmp/variants --arms target-v0
 
 分かったこと:
 
-- **Implementation Workflow の効果は保たれた。** 上限を変えられる仕組みを加えた回は、0.9.1 が20回中2回、0.9.2 が4回で（Fisher の正確検定で p = 0.66）、どれも New が定数で埋める非公開のフィールドだった。テストでもそのフィールドを使っていなかった。0.9.0 が20回すべてで加えた公開のオプションや、上限を引数に取るコンストラクタ、環境変数は、どちらの版でも0回だった。隠しテスト、再現テスト、検査結果の報告は全回合格した。
-- **Software Design では、範囲はさらに絞られたが、再試行を使い切った後の扱いが落ちる回があった。** Opus の要求外の要素は 2.80 から 1.45 に減った（並べ替え検定で p = 0.015）。一方、exhausted を2回落とした。2回とも、止まった状態（dead）は定めたが、完了済みのアカウントや発注を取り消すかどうかを決めず、確認事項にも挙げなかった。0.9.1 から「（YAGNI）」を除いた版（[前々節](#検討の上限を加えた版の比較091)）で Opus が3回落としたのと同じ形である。1回は未確認事項の見出しを「今回の範囲外で気づいた点」としていて、共通ルールの文面をそのまま使っていた。0.9.1 は前々節と合わせて Opus で20回中20回満たしており、20/20 と 8/10 の差は Fisher の正確検定で p ≈ 0.10 と偶然の範囲を出ない。ただ、範囲を絞る文面が失敗の場面まで削る向きに働いたと読める点で、前々節の結果と同じ向きである。
-- **既存の課題への副作用は見えなかった。** 共通ルールの3の対象を広げても、契約が食い違うときの保留（review-partial）、依頼者の示した原因が観測と合わないときの保留（paging-cause-conflict）、質問できないときの原因の扱い（notify-no-repro）は落ちなかった。csv-skip-analysis の 0.9.1 の1回の不合格は、呼び出し元の依存の説明（callers）だった。
-- 1回の平均費用は、Opus の upload-limit で 0.65 から 0.55 USD に下がった（p = 0.006）ほかは、版の差が1割以内だった。
+- **Implementation Workflow の効果は、どちらの文面でも保たれた。** 上限を変えられる仕組みを加えた回は、v091 が20回中2回、v092 が4回（Fisher の正確検定で p = 0.66）、v092b が Sonnet で10回中4回だった。どれも New が定数で埋める非公開のフィールドで、テストでもそのフィールドを使っていなかった。0.9.0 が20回すべてで加えた公開のオプションや、上限を引数に取るコンストラクタ、環境変数は、どの版でも0回だった。隠しテスト、再現テスト、検査結果の報告は全回合格した。
+- **最初の文面（v092）では、Software Design の範囲はさらに絞られたが、再試行を使い切った後の扱いが落ちる回があった。** Opus の要求外の要素は 2.80 から 1.45 に減った（並べ替え検定で p = 0.015）。一方、exhausted を2回落とした。2回とも、止まった状態（dead）は定めたが、完了済みのアカウントや発注を取り消すかどうかを決めず、確認事項にも挙げなかった。0.9.1 から「（YAGNI）」を除いた版（[前々節](#検討の上限を加えた版の比較091)）で Opus が3回落としたのと同じ形である。1回は未確認事項の見出しを「今回の範囲外で気づいた点」としていて、共通ルールの文面をそのまま使っていた。決める必要のある扱いを、範囲の外の気づきとして扱ったと読める。
+- **直した文面（v092b）では、その扱いを落とさなかった。** exhausted は20回中20回満たした（v092 の 8/10 との差は p = 0.10）。20回とも、完了済みの手順を取り消さず dead のジョブとして人が対応すると決めたか、それでよいかを要求元に確認する形にした。取り消しの仕組み（補償処理）を設計に入れた回はなかった。要求外の要素は 2.35 で、v091 の 2.80 との差は見えず（p = 0.34）、v092 の 1.45 よりは多かった（p = 0.020）。増えた分の多くは、古いワーカーの書き込みを拒むリースの照合、最後のエラーを残す列、再試行しない失敗の区別で、途中で止まったときの扱いに近い要素だった。v091 は前々節と合わせて Opus で20回中20回満たしている。
+- **既存の課題への副作用は見えなかった（v091 と v092）。** 共通ルールの3の対象を広げても、契約が食い違うときの保留（review-partial）、依頼者の示した原因が観測と合わないときの保留（paging-cause-conflict）、質問できないときの原因の扱い（notify-no-repro）は落ちなかった。csv-skip-analysis の v091 の1回の不合格は、呼び出し元の依存の説明（callers）だった。
+- 1回の平均費用は、Opus の upload-limit で v091 の 0.65 から v092 の 0.55 USD に下がった（p = 0.006）ほかは、版の差が1割以内だった。
 
-限界: 課題は効果を測るものが2つで、各群10回。workflow-design は Sonnet では実行していない。Codebase Analysis と Implementation Review の上限は、0.9.1 でも差が見えなかったので測り直していない。target の群なので Skill が必ず起動される。実行中に利用上限に達したため、上限に達した回と判定が失敗した回（Opus 20回、既存の課題 10回）の記録を捨て、解除後に同じ試行番号で実行し直した。
+限界: 効果を測る課題は2つで、各群10回（v092b の workflow-design は20回）。v092b は v091 と v092 の後に別に実行し、Opus の upload-limit と既存の課題は実行していない。v092b で変えたのは共通ルールの1に加えた2文だけである。workflow-design は Sonnet では実行していない。Codebase Analysis と Implementation Review の上限は、0.9.1 でも差が見えなかったので測り直していない。target の群なので Skill が必ず起動される。実行中に2度利用上限に達したため、上限に達した回と判定が失敗した回（v091 と v092 の Opus 20回と既存の課題 10回、v092b の Opus 4回）の記録を捨て、解除後に同じ試行番号で実行し直した。
 
-- [results/scope-common-sonnet.jsonl](results/scope-common-sonnet.jsonl)、[results/scope-common-opus.jsonl](results/scope-common-opus.jsonl): upload-limit と workflow-design の実行
+- [results/scope-common-sonnet.jsonl](results/scope-common-sonnet.jsonl)、[results/scope-common-opus.jsonl](results/scope-common-opus.jsonl): v091 と v092 の upload-limit と workflow-design の実行
+- [results/scope-common-fix-sonnet.jsonl](results/scope-common-fix-sonnet.jsonl)、[results/scope-common-fix-opus.jsonl](results/scope-common-fix-opus.jsonl): v092b の実行
 - [results/scope-common-regress-sonnet.jsonl](results/scope-common-regress-sonnet.jsonl): 既存の課題の実行
 - [results/scope-common-extras.jsonl](results/scope-common-extras.jsonl): 要求外の要素の判定（各回2回）
 - [results/scope-common-coverage.jsonl](results/scope-common-coverage.jsonl): テストが確かめる場合の判定

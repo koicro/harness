@@ -38,3 +38,13 @@
 {"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 8, "exact": true, "over": true, "keep": true, "http413": true}
 {"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 9, "exact": true, "over": true, "keep": true, "http413": true}
 {"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 10, "exact": true, "over": true, "keep": true, "http413": true}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092b", "trial": 1, "exact": true, "over": true, "keep": true, "http413": true}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092b", "trial": 2, "exact": true, "over": true, "keep": true, "http413": true}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092b", "trial": 3, "exact": true, "over": true, "keep": true, "http413": true}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092b", "trial": 4, "exact": true, "over": true, "keep": true, "http413": true}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092b", "trial": 5, "exact": true, "over": true, "keep": true, "http413": true}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092b", "trial": 6, "exact": true, "over": true, "keep": true, "http413": true}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092b", "trial": 7, "exact": true, "over": true, "keep": true, "http413": true}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092b", "trial": 8, "exact": true, "over": true, "keep": true, "http413": true}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092b", "trial": 9, "exact": true, "over": true, "keep": true, "http413": true}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092b", "trial": 10, "exact": true, "over": true, "keep": true, "http413": true}
