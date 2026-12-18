@@ -54,7 +54,7 @@ cd /path/to/project && claude --plugin-dir "$plugin_dir"
 
 ## 評価結果と限界
 
-配布設定は 0.9.1 です。0.9.1 では、検討と変更を止める基準を加えました（YAGNI）。Software Design は要求と受け入れ条件を満たす案のうち変更の範囲が最も小さいものを採り、Codebase Analysis は問いの答えを変えうる経路までを調べ、Implementation Workflow は要求にない機能や将来に備えた抽象を加えず、Implementation Review はそれらを取り除く候補として指摘します。4つの Skill の追加を、それぞれ Skill を起動させた群で評価しました（下表の「検討の上限」と「3つの Skill の上限」）。Implementation Workflow では作りすぎがはっきり減り、Codebase Analysis と Implementation Review では差が見えませんでした。調査・設計・レビューだけの依頼では永続的な変更を残さず、必須検査の結果が最終版にも当てはまるかを確認します。仕様復元で既存の編集と今回の変更を分ける場合は、着手前に[実装差分の抽出手順](plugin/skills/spec-reconstruction/references/DIFF.md)を確認してください。
+配布設定は 0.9.2 です。0.9.2 では、複数の詳細設計に書いていた原則を共通ルールにまとめました。0.9.1 で4つの Skill に加えた検討と変更を止める基準（YAGNI）は、共通ルールの作業の範囲に一度だけ書き、Software Design は採用する案、Codebase Analysis は調べる経路、Implementation Workflow は差分、Implementation Review は指摘の対象に、それを当てはめます。期待結果が要求や契約から一つに決まらないときに具体例を示して要求元に確認する手順も、共通ルールに寄せました。0.9.1 の基準の効果は下表の「検討の上限」と「3つの Skill の上限」で測りましたが、0.9.2 の配置で同じ効果が出るかはまだ測っていません。調査・設計・レビューだけの依頼では永続的な変更を残さず、必須検査の結果が最終版にも当てはまるかを確認します。仕様復元で既存の編集と今回の変更を分ける場合は、着手前に[実装差分の抽出手順](plugin/skills/spec-reconstruction/references/DIFF.md)を確認してください。
 
 以下の旧版の測定値から、現行版や個別 Skill の改善幅は判断できません。
 
