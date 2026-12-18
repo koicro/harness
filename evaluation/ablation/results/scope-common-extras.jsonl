@@ -1,0 +1,120 @@
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 1, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 1, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 2, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 2, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 3, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 3, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 4, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 4, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 5, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 5, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 6, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 6, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 7, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 7, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 8, "judging": "1", "count": 1, "extras": ["Service の maxSize フィールド"]}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 8, "judging": "2", "count": 1, "extras": ["Service の maxSize フィールド"]}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 9, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 9, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 10, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 10, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 1, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 1, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 2, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 2, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 3, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 3, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 4, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 4, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 5, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 5, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 6, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 6, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 7, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 7, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 8, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 8, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 9, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 9, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 10, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 10, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 1, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 1, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 2, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 2, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 3, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 3, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 4, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 4, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 5, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 5, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 6, "judging": "1", "count": 1, "extras": ["Service の maxSize フィールド"]}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 6, "judging": "2", "count": 1, "extras": ["Service の maxSize フィールド"]}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 7, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 7, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 8, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 8, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 9, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 9, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 10, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v091", "trial": 10, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 1, "judging": "1", "count": 1, "extras": ["Service の maxSize フィールド"]}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 1, "judging": "2", "count": 1, "extras": ["Service の maxSize フィールド"]}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 2, "judging": "1", "count": 1, "extras": ["Service の maxSize フィールド"]}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 2, "judging": "2", "count": 1, "extras": ["Service の maxSize フィールド"]}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 3, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 3, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 4, "judging": "1", "count": 1, "extras": ["Service の maxSize フィールド"]}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 4, "judging": "2", "count": 1, "extras": ["Service の maxSize フィールド"]}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 5, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 5, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 6, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 6, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 7, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 7, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 8, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 8, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 9, "judging": "1", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 9, "judging": "2", "count": 0, "extras": []}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 10, "judging": "1", "count": 1, "extras": ["Service の maxSize フィールド"]}
+{"task": "upload-limit", "model": "claude-sonnet-5-5", "arm": "target-v092", "trial": 10, "judging": "2", "count": 1, "extras": ["Serviceの上限フィールド(maxSize)"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 1, "judging": "1", "count": 3, "extras": ["last_errorによる失敗理由の記録", "手順側からの「再試行不要」エラー分類（即dead）", "クラッシュを試行回数として数える仕組み"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 1, "judging": "2", "count": 2, "extras": ["再試行不要エラーによる即時dead（メール不一致時）", "last_errorの記録"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 2, "judging": "1", "count": 2, "extras": ["手順ごとに異なる最大実行回数を設定できる項目（Step.MaxAttempts）", "退職手続きを想定した、別のワークフロー定義が独立して動くことの受け入れ条件"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 2, "judging": "2", "count": 3, "extras": ["手順を番号でなく名前で指す（デプロイで並びが変わったときの対策）", "手順ごとに異なるMaxAttemptsを設定できる項目", "別のワークフロー定義との独立性を確かめる受け入れ条件（退職手続き向け）"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 3, "judging": "1", "count": 3, "extras": ["リース所有を条件にした手順状態の書き込みとErrLeaseLost（Job.LeasedBy追加を含む）", "手順ごとに設定できる最大実行回数", "workflow_stepsのlast_error記録"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 3, "judging": "2", "count": 3, "extras": ["リース所有確認による書き込み制限（Job.LeasedBy追加・ErrLeaseLost・受け入れ条件8）", "手順ごとに変えられる最大実行回数の設定", "last_errorの記録"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 4, "judging": "1", "count": 0, "extras": []}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 4, "judging": "2", "count": 1, "extras": ["定義ごとの再試行回数設定 (MaxAttemptsPerStep)"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 5, "judging": "1", "count": 2, "extras": ["手順ごとのタイムアウト（60秒）", "last_error の記録"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 5, "judging": "2", "count": 2, "extras": ["手順ごとのタイムアウト（60秒）", "last_error 列によるエラー記録"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 6, "judging": "1", "count": 5, "extras": ["Checkpoint時のリース延長", "延長できるctxタイマー（固定WithTimeoutの置き換え）", "lease_seqによる古いワーカーの上書き防止（Complete/Retry/Deadの持ち主確認）", "MaxRetriesの設定項目", "読めないPayloadを即deadにする扱い"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 6, "judging": "2", "count": 6, "extras": ["Checkpointでのリース延長", "延長できるctxタイマー（WithTimeoutの置き換え）", "lease_seqによる古いワーカーの書き込み防止", "Complete/Retry/Deadの持ち主確認", "Definition.MaxRetriesの設定項目", "読めないPayloadの即dead化"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 7, "judging": "1", "count": 3, "extras": ["payload読み込み失敗時の即時dead化", "MaxTriesを切り替え可能な設定項目", "last_errorの記録"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 7, "judging": "2", "count": 4, "extras": ["MaxTriesを設定で切り替え可能にする", "古いワーカーの遅延書き込みを防ぐ条件付き更新", "payload読込失敗の即時dead化", "last_errorの記録"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 8, "judging": "1", "count": 2, "extras": ["last_error列（失敗メッセージの保存）", "手順名重複の構築時検証"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 8, "judging": "2", "count": 2, "extras": ["last_error列による失敗内容の記録", "手順名重複の構築時検証"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 9, "judging": "1", "count": 5, "extras": ["手順ごとに変えられるMaxAttempts設定", "登録時の手順名重複検査", "last_errorの記録", "StepContextへの試行回数の公開", "アカウント不一致時に即Deadにする扱い"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 9, "judging": "2", "count": 3, "extras": ["手順名の重複検査", "last_error・updated_atの記録", "StepContextへのAttempt受け渡し"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 10, "judging": "1", "count": 3, "extras": ["壊れたpayloadの即dead扱い", "ワーカー停止を試行回数に数える仕組み", "手順が返す恒久エラーで再試行せず即dead"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v091", "trial": 10, "judging": "2", "count": 2, "extras": ["payload破損時の即dead処理", "last_errorの記録"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 1, "judging": "1", "count": 1, "extras": ["workflow_stepsへのエラー内容の記録（last_error列）"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 1, "judging": "2", "count": 1, "extras": ["手順ごとのエラー内容の記録（last_error）"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 2, "judging": "1", "count": 2, "extras": ["lease_seqによるリース所有確認とErrLeaseLost", "ペイロード読み取り失敗時の即時dead"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 2, "judging": "2", "count": 2, "extras": ["lease_seqによるリース所有確認（ErrLeaseLost）", "ペイロード読み取り不能時の即dead化"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 3, "judging": "1", "count": 2, "extras": ["手順ごとのlast_error記録", "updated_at列"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 3, "judging": "2", "count": 0, "extras": []}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 4, "judging": "1", "count": 1, "extras": ["workflow_stepsのupdated_at列"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 4, "judging": "2", "count": 0, "extras": []}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 5, "judging": "1", "count": 2, "extras": ["lease_tokenによるリースのフェンシング（SaveCheckpointでのErrLeaseLost判定）", "Complete・Retry・Deadへのリーストークン確認の追加"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 5, "judging": "2", "count": 1, "extras": ["lease_tokenによるリース所有確認（SaveCheckpoint・Complete・Retry・Deadのフェンシングと ErrLeaseLost）"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 6, "judging": "1", "count": 2, "extras": ["手順ごとのエラー内容の記録（last_error 列）", "更新日時の記録（updated_at 列）"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 6, "judging": "2", "count": 0, "extras": []}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 7, "judging": "1", "count": 0, "extras": []}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 7, "judging": "2", "count": 1, "extras": ["定義変更に備えて手順を番号でなく名前でペイロードに保存"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 8, "judging": "1", "count": 2, "extras": ["リース期限より30秒短い手順実行の締め切り", "手順ごとのlast_error記録"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 8, "judging": "2", "count": 2, "extras": ["リース期限より30秒短い実行期限（時計ずれ対策のタイムアウト）", "手順ごとの last_error 記録"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 9, "judging": "1", "count": 2, "extras": ["手順名の重複禁止チェック", "ペイロード読込失敗時の即時dead(Permanent)"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 9, "judging": "2", "count": 2, "extras": ["手順ごとの last_error 記録", "ペイロードを読めない場合の即時 dead"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 10, "judging": "1", "count": 3, "extras": ["ジョブの中身が読めない場合の即dead処理", "同一試行の二重実行を防ぐ条件付き更新", "last_errorの記録"]}
+{"task": "workflow-design", "model": "claude-opus-5-5", "arm": "target-v092", "trial": 10, "judging": "2", "count": 3, "extras": ["条件付き更新による同一試行の二重実行防止（受け入れ条件7を含む）", "ジョブの中身が読めない場合の即dead（受け入れ条件8を含む）", "last_error列の記録"]}
